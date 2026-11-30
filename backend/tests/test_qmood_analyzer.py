@@ -1,0 +1,118 @@
+"""Pruebas unitarias para el analizador QMOOD Java y el endpoint /api/analizar."""
+
+from __future__ import annotations
+
+import io
+import zipfile
+
+from fastapi.testclient import TestClient
+
+from app.config import Configuracion
+from app.main import crear_app
+from qmood_java_analyzer import JavaParser, QmoodEngine
+from qmood_java_analyzer.main import AUTO_JAVA, MOTOR_JAVA, VEHICULO_JAVA
+
+
+def test_vehiculos_metricas_exactas() -> None:
+    parser = JavaParser()
+    bundle = parser.parse_in_memory(
+        [
+            ("Vehiculo.java", VEHICULO_JAVA),
+            ("Auto.java", AUTO_JAVA),
+            ("Motor.java", MOTOR_JAVA),
+        ],
+        source_name="vehiculos",
+    )
+    report = QmoodEngine().compute(bundle)
+
+    by_name = {c.name: c for c in report.classes}
+    assert set(by_name.keys()) == {"Vehiculo", "Auto", "Motor"}
+
+    # Vehiculo: 2 campos no-constantes (marca protected, anio private), ignora RUEDAS_MINIMAS (static final)
+    assert by_name["Vehiculo"].metrics.dam == 1.0
+    assert by_name["Vehiculo"].metrics.nom == 3  # encender, getMarca, getAnio (excluye constructor y toString)
+    assert by_name["Vehiculo"].metrics.cis == 2  # encender, getMarca
+    assert by_name["Vehiculo"].metrics.nop == 1  # encender abstract
+
+    # Auto: motor + List<Motor> repuestos -> DCC=1 (Motor), MOA=2, MFA=2/(2+2)=0.5, NOP=1 (encender)
+    assert by_name["Auto"].metrics.dcc == 1
+    assert by_name["Auto"].metrics.moa == 2
+    assert by_name["Auto"].metrics.mfa == 0.5
+    assert by_name["Auto"].metrics.nop == 1
+
+    # Proyecto
+    assert report.l3.dsc == 3
+    assert report.l3.noh == 1
+    assert report.l3.ana == 0.3333
+
+
+def test_antipatrones_anemic_y_instanceof_y_cam() -> None:
+    codigo = """
+    public class Registro {
+        private String nombre;
+        private int edad;
+
+        public String getNombre() { return nombre; }
+        public void setNombre(String n) { this.nombre = n; }
+        public int getEdad() { return edad; }
+        public void setEdad(int e) { this.edad = e; }
+    }
+    """
+    inspector = """
+    public class Inspector {
+        public void revisar(Object o, String tag) {
+            if (o instanceof Registro) {
+                System.out.println(tag);
+            }
+        }
+    }
+    """
+    parser = JavaParser()
+    bundle = parser.parse_in_memory(
+        [("Registro.java", codigo), ("Inspector.java", inspector)],
+        source_name="antipatrones",
+    )
+    report = QmoodEngine().compute(bundle)
+    by_name = {c.name: c for c in report.classes}
+
+    assert by_name["Registro"].is_anemic is True
+    # CAM de Registro: 4 métodos (0, 1, 0, 1 params), T=2 (String, int) -> 2 / (4 * 2) = 0.25
+    assert by_name["Registro"].metrics.cam == 0.25
+    assert by_name["Inspector"].uses_instanceof is True
+
+    alert_ids = {a.id for a in report.alerts}
+    assert "anemic-classes" in alert_ids
+    assert "instanceof-dispatch" in alert_ids
+
+
+def test_zip_ignora_directorios_y_tests_y_soporta_latin1() -> None:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("src/Main.java", "public class Main { private int x; }".encode("latin-1"))
+        zf.writestr("src/MainTest.java", "public class MainTest { }")
+        zf.writestr("target/Main.java", "public class TargetIgnored { }")
+        zf.writestr("build/Main.java", "public class BuildIgnored { }")
+        zf.writestr("bin/Main.java", "public class BinIgnored { }")
+        zf.writestr(".git/Main.java", "public class GitIgnored { }")
+
+    parser = JavaParser()
+    bundle = parser.parse_zip_bytes(buf.getvalue(), source_name="proyecto.zip")
+    assert [c.name for c in bundle.classes] == ["Main"]
+
+
+def test_endpoint_analizar_java() -> None:
+    config = Configuracion(
+        url_base_datos="postgresql://invalida",
+        secreto_jwt="secreto-pruebas-1234567890-123456",
+    )
+    app = crear_app(config)
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/analizar",
+        files={"archivo": ("Motor.java", MOTOR_JAVA.encode("utf-8"), "text/plain")},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["l3"]["dsc"] == 1
+    assert data["classes"][0]["name"] == "Motor"

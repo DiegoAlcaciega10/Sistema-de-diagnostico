@@ -1,67 +1,93 @@
 # Diagnóstico POO · Pensamiento Computacional
 
-Prototipo web académico diseñado para transformar entregas individuales de código Python (`.py`) en **evidencia pedagógica comprensible**: identifica posibles deficiencias en los cuatro pilares de la Programación Orientada a Objetos (Abstracción, Encapsulamiento, Herencia y Polimorfismo) y ofrece una estimación interpretativa del pensamiento computacional, sin convertir el diagnóstico en una calificación numérica ni en una rúbrica obligatoria.
+Sistema web académico que transforma entregas de código **Java** (`.java` o proyectos `.zip`) en **evidencia pedagógica comprensible**: analiza estáticamente el diseño con el modelo **QMOOD** y ofrece una estimación interpretativa por los cuatro pilares de la Programación Orientada a Objetos (Abstracción, Encapsulamiento, Herencia y Polimorfismo) y del Pensamiento Computacional, sin convertir el diagnóstico en una calificación numérica ni en una rúbrica obligatoria.
 
-> **Nota de alcance:** Esta aplicación es un **prototipo funcional 100 % frontend**. No existe conexión a backend, base de datos ni ejecución real de Python; toda la información, validaciones de flujo y resultados se gestionan en memoria durante la sesión y se reinician al recargar el navegador.
+> **Alcance actual:** la autenticación, las sesiones, la gestión de cuentas y el análisis QMOOD son reales (backend FastAPI + PostgreSQL). Los **grupos NRC, estudiantes, diagnósticos de ejemplo, servicios, criterios y prompts** todavía se gestionan en memoria durante la sesión y se reinician al recargar el navegador. La persistencia de grupos y diagnósticos está pendiente.
 
 ---
 
 ## Funcionalidades implementadas
 
-### 1. Portada Metodológica y Acceso por Rol (`HU-01`, `HU-02`)
-- **Landing Page:** Presentación del enfoque metodológico, esquema visual del pipeline en 4 etapas y acceso directo al sistema.
-- **Autenticación simulada y guardas de ruta:** Inicio de sesión con validación de estado de cuenta (bloqueo de cuentas inactivas), aislamiento de vistas por rol (`Administrador` vs. `Docente`), cierre de sesión y botones de acceso rápido de demostración.
+### 1. Portada metodológica y acceso por rol (`HU-01`, `HU-02`)
+- **Landing Page:** enfoque metodológico, pipeline visual y acceso directo al sistema.
+- **Autenticación real y guardas de rol:** login contra la API con validación del estado de cuenta (bloqueo de cuentas inactivas), aislamiento de vistas `Administrador` vs. `Docente`, cierre de sesión, renovación y sincronización entre pestañas.
 
 ### 2. Panel Docente (`HU-08` a `HU-14`)
-- **Gestión de Grupos NRC:** Creación, edición y eliminación de grupos propios por NRC, asignatura y período académico (ej. `2026-A`).
-- **Carga Masiva de Entregas `.py`:** Selector múltiple y zona *drag & drop* que valida la extensión `.py` (rechazando formatos no permitidos como `.cs` o `.zip`) y permite asociar cada archivo a un estudiante.
-- **Simulación del Pipeline de Análisis:** Animación secuencial de 4 etapas (`Parser AST` → `Métricas C&K` → `SonarQube` → `Motor de Reglas + IA`) que incorpora los nuevos diagnósticos al grupo.
-- **Resumen del Grupo:** Visualización agregada mediante gráficos SVG (dominio por pilar y distribución de niveles *Deficiente*, *En desarrollo* y *Satisfactorio*), filtros por estudiante, fecha o nivel, y tabla de resultados.
-- **Diagnóstico Individual Detallado:**
-  - **Desglose por los 4 pilares de la POO:** Nivel estimado, umbrales de referencia, métricas de Chidamber & Kemerer (`WMC`, `DIT`, `NOC`, `CBO`, `RFC`, `LCOM`), indicadores de calidad de código y visor de líneas estilo GitHub con evidencias AST resaltadas (`ABC`, `@abstractmethod`, `Protocol`, `_`, `__`, herencia).
-  - **Sugerencias Pedagógicas Orientativas (Solo lectura):** Recomendaciones didácticas opcionales generadas por IA vinculadas a las evidencias detectadas, mostrando la versión del prompt aplicado y aclarando explícitamente que no son obligatorias ni constituyen rúbricas de evaluación.
-  - **Estimación de Pensamiento Computacional (Solo lectura):** Visualización de dimensiones teóricas mediante nodos hexagonales conectados, evidencias del código, cita del artículo base y aviso explícito de que es una estimación interpretativa y no una medición directa.
+- **Gestión de Grupos NRC (en memoria):** creación, edición y eliminación por NRC, asignatura y período académico.
+- **Carga masiva de entregas Java:** selector múltiple y *drag & drop* que acepta `.java` y proyectos `.zip`, rechazando otros formatos, y asocia cada archivo a un estudiante.
+- **Análisis real contra el backend:** cada archivo se envía a `POST /api/analizar`; el backend parsea el AST con `tree-sitter-java` y calcula el reporte QMOOD.
+- **Resumen del grupo:** gráficos SVG de índices OQI/TDPI promedio, perfil L1, dominio promedio por pilar, distribución de niveles y tabla de resultados con filtros.
+- **Diagnóstico individual detallado:**
+  - **11 métricas L3** (`DSC`, `DAM`, `DCC`, `CAM`, `MOA`, `MFA`, `NOP`, `CIS`, `NOM`, `NOH`, `ANA`), su versión normalizada y **6 atributos L1** calculados con la matriz L12 de Bansiya & Davis.
+  - **Desglose por los 4 pilares de la POO** con nivel estimado, métricas usadas, alertas por antipatrones (clases anémicas, `instanceof`, acoplamiento elevado) y evidencias de clases.
+  - **Sugerencias pedagógicas orientativas** (solo lectura) derivadas de las alertas y de los pilares con menor puntaje.
+  - **Estimación de Pensamiento Computacional** mediante dimensiones (descomposición, abstracción, generalización) con evidencia y cita de referencia.
 
 ### 3. Panel Administrador (`HU-03` a `HU-07`, `HU-19`)
-- **Gestión de Cuentas y Roles:** CRUD completo de usuarios (`Administrador` / `Docente`) y control de estado (`Activo` / `Inactivo`), con protección que impide desactivar o eliminar la propia sesión activa.
-- **Monitoreo de Servicios:** Indicadores visuales de estado (`En línea` / `Fuera de línea`) para API REST, PostgreSQL, SonarQube y Servicio de IA, más un acceso externo independiente hacia Grafana (sin incrustar).
-- **Criterios, Umbrales y Prompts de IA (Solo lectura):** Consulta estructurada de los parámetros vigentes por pilar, referencias científicas, versión y fecha de definición.
-- **Supervisión Global (Solo lectura):** Inspección de todos los grupos NRC y diagnósticos de los docentes reutilizando las vistas de análisis sin permisos de modificación.
+- **Gestión de cuentas y roles (real):** CRUD de usuarios vía API y control de estado `Activo`/`Inactivo`, con protección que impide desactivar, eliminar o quitarse el rol a la propia sesión.
+- **Monitoreo de servicios (en memoria):** indicadores visuales de API REST, PostgreSQL, SonarQube y Servicio de IA.
+- **Criterios, umbrales y prompts (en memoria, solo lectura).**
+- **Supervisión global (solo lectura)** de los grupos y diagnósticos de ejemplo.
 
 ---
 
-## Stack tecnológico y arquitectura UI
+## Stack tecnológico y arquitectura
 
 | Capa | Tecnología / Implementación |
 | :--- | :--- |
-| **Framework UI** | React 19 + Vite 8 |
+| **Frontend** | React 19 + Vite 8 |
 | **Estilos** | Tailwind CSS 4 (`@tailwindcss/vite`, tokens en `@theme`, sin `tailwind.config.js`) |
-| **Diseño de Interfaz** | Arquitectura técnica estilo GitHub Primer (cabecera contextual, pestañas con contador, cajas de repositorio y visor de código con numeración de líneas) |
-| **Visualización de Datos** | Componentes SVG propios (`src/components/charts/`): arcos concéntricos radiales, barras segmentadas por bloques, barras sobre grilla con línea de nodos, nodos hexagonales conectados y chevrons de pipeline |
+| **Visualización** | Componentes SVG propios en `src/components/charts/` (arcos concéntricos, bloques segmentados, barras con grilla, nodos hexagonales, radar L1, medidores OQI/TDPI, chevrons de pipeline) |
 | **Iconografía** | `lucide-react` |
-| **Calidad de Código** | ESLint 10 (configuración plana con `react-hooks` y `react-refresh`) |
-| **Accesibilidad** | Interfaz 100 % en español, navegación por teclado en `tablist`, atributos `aria-*`, diálogos nativos, descripciones en gráficos SVG y diseño adaptable a pantallas pequeñas |
+| **Backend** | FastAPI + PostgreSQL (`psycopg`) + JWT (`PyJWT`) |
+| **Análisis Java** | `tree-sitter` + `tree-sitter-java`, cálculo QMOOD con `pandas`/`numpy` |
+| **Calidad** | ESLint 10 (configuración plana con `react-hooks` y `react-refresh`) |
+| **Pruebas backend** | `pytest` (incluye pruebas del analizador QMOOD) |
 
-Sin router externo, gestor de estado global, cliente HTTP, librería de i18n ni framework de pruebas. La navegación se controla con estado interno y guardas de rol en `src/App.jsx`.
+Sin router externo ni gestor de estado global. La navegación se controla en `src/App.jsx`; la sesión se guarda en `localStorage` y se valida contra `/api/auth/sesion`.
+
+```text
+mi-app/
+  src/                 frontend React
+    components/        ui, layout, charts, domain, admin
+    hooks/             useAuth, useDiagnosisStore, useAccounts, useSourceFileValidator
+    services/          apiClient, qmoodMapper, userMapper
+    data/              mockData, qmood (catálogo L3/L1)
+  backend/             API FastAPI, PostgreSQL y analizador Java
+    app/               rutas, servicios, repositorios, SQL
+    qmood_java_analyzer/  parser AST + motor QMOOD
+    tests/             pruebas
+```
 
 ---
 
 ## Requisitos e instalación
 
-- **Node.js** (versión compatible con Vite 8) y **npm**.
+- **Node.js** (compatible con Vite 8) y **npm**.
+- **Python 3.10+** y **PostgreSQL** para el backend.
+
+### Frontend
 
 ```powershell
-# Instalar dependencias
 npm install
-
-# Iniciar servidor de desarrollo (http://localhost:5173)
-npm run dev
-
-# Generar build de producción en dist/
-npm run build
-
-# Previsualizar el build localmente
+copy .env.example .env.local   # ajuste VITE_API_URL (por defecto http://localhost:8000)
+npm run dev                    # http://localhost:5173
+npm run build                  # build de producción en dist/
 npm run preview
-
-# Ejecutar linter
 npm run lint
+```
+
+### Backend
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+copy .env.example .env         # complete DATABASE_URL y JWT_SECRETO
+python -m app.cli migrar
+python -m app.cli crear-usuario --nombre "Administrador" --correo admin@espe.edu.ec --rol administrador
+fastapi dev app/main.py        # http://localhost:8000 · docs en /docs
+```
+
+Consulte `backend/README.md` para el detalle de rutas, reglas de acceso y ejecución de pruebas (`pytest`).

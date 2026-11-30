@@ -4,7 +4,7 @@ import GhBox from '../ui/GhBox'
 import MethodologicalBanner from '../ui/MethodologicalBanner'
 import GroupCard from './GroupCard'
 import GroupSummaryView from './GroupSummaryView'
-import PythonFileUploader from './PythonFileUploader'
+import SourceFileUploader from './SourceFileUploader'
 import StudentDiagnosisDetail from './StudentDiagnosisDetail'
 
 export default function DiagnosisWorkspace({
@@ -33,7 +33,7 @@ export default function DiagnosisWorkspace({
 
   const tabs = [
     { id: 'resumen', label: 'Resumen del grupo', icon: 'chart', count: diagnosisCount },
-    ...(readOnly ? [] : [{ id: 'carga', label: 'Carga de trabajos .py', icon: 'upload' }]),
+    ...(readOnly ? [] : [{ id: 'carga', label: 'Carga .java / .zip', icon: 'upload' }]),
     {
       id: 'diagnostico',
       label: 'Diagnóstico individual',
@@ -126,9 +126,18 @@ export default function DiagnosisWorkspace({
                       />
                     ) : null}
                     {tab.id === 'carga' ? (
-                      <PythonFileUploader
+                      <SourceFileUploader
                         group={activeGroup}
-                        onComplete={(entries) => onAddUploads?.(entries, activeGroup.id)}
+                        onComplete={(entries) => {
+                          const result = onAddUploads?.(entries, activeGroup.id)
+                          const firstStudent = result?.newStudents?.[0]
+                          if (firstStudent && entries.length === 1) {
+                            onSelectStudent(firstStudent)
+                            setActiveTab('diagnostico')
+                          } else {
+                            setActiveTab('resumen')
+                          }
+                        }}
                       />
                     ) : null}
                     {tab.id === 'diagnostico' ? (

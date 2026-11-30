@@ -2,14 +2,11 @@ import CodeLineViewer from '../ui/CodeLineViewer'
 import GhBox from '../ui/GhBox'
 import StatusBadge from '../ui/StatusBadge'
 
-const sonarTones = {
-  ok: 'bg-emerald-500',
-  warning: 'bg-amber-500',
-  error: 'bg-rose-500',
-}
-
 export default function PillarCard({ pillar, fileName }) {
+  const scoreOutOfTen = ((pillar.score ?? 0) * 10).toFixed(1)
   const percentage = Math.round((pillar.score ?? 0) * 100)
+  const metrics = pillar.metrics ?? []
+  const attributes = pillar.attributes ?? []
 
   return (
     <GhBox
@@ -20,8 +17,8 @@ export default function PillarCard({ pillar, fileName }) {
     >
       <div>
         <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-slate-600">Nivel estimado de dominio</span>
-          <span className="font-mono font-semibold text-brand">{percentage}%</span>
+          <span className="font-semibold text-slate-600">Puntaje estimado del pilar</span>
+          <span className="font-mono font-semibold text-brand">{scoreOutOfTen} / 10</span>
         </div>
         <progress
           className="progress-editorial mt-2"
@@ -31,38 +28,47 @@ export default function PillarCard({ pillar, fileName }) {
         />
         <p className="mt-1.5 text-[11px] text-slate-500">
           Umbral de referencia:{' '}
-          <span className="font-mono font-semibold text-slate-800">{pillar.threshold.toFixed(2)}</span>
+          <span className="font-mono font-semibold text-slate-800">{(pillar.threshold * 10).toFixed(1)} / 10</span>
         </p>
       </div>
 
-      <div className="mt-4">
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Métricas C&amp;K</p>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {pillar.ckMetrics.map((metric) => (
-            <div key={metric.id} className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-2">
-              <dt className="font-mono text-[10px] font-semibold text-brand">{metric.label}</dt>
-              <dd className={`mt-0.5 text-[11px] ${metric.estimable ? 'text-slate-900' : 'italic text-slate-500'}`}>
-                {metric.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-
-      <div className="mt-4">
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Indicadores SonarQube</p>
-        <div className="flex flex-wrap gap-2">
-          {pillar.sonarIndicators.map((indicator) => (
-            <span
-              key={indicator.name}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] text-slate-600"
-            >
-              <span className={`h-2 w-2 rounded-full ${sonarTones[indicator.tone]}`} aria-hidden="true" />
-              {indicator.name}: <strong className="font-semibold text-slate-900">{indicator.value}</strong>
-            </span>
-          ))}
+      {metrics.length > 0 ? (
+        <div className="mt-4">
+          <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            Métricas QMOOD L3 asociadas
+          </p>
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {metrics.map((metric) => (
+              <div key={metric.id} className="rounded border border-slate-200 bg-slate-50 px-2.5 py-2">
+                <dt className="font-mono text-[10px] font-bold text-brand">{metric.label}</dt>
+                <dd className="tabular-nums mt-0.5 font-mono text-xs font-semibold text-ink">{metric.value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-      </div>
+      ) : null}
+
+      {attributes.length > 0 ? (
+        <div className="mt-4">
+          <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            Atributos L1 impactados
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {attributes.map((attr) => (
+              <span
+                key={attr.id}
+                className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] text-slate-700"
+              >
+                {attr.label}:{' '}
+                <strong className="tabular-nums font-mono font-semibold text-ink">
+                  {attr.value > 0 ? '+' : ''}
+                  {Number(attr.value ?? 0).toFixed(2)}
+                </strong>
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       <div className="mt-4">
         <CodeLineViewer

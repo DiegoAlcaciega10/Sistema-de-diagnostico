@@ -30,7 +30,7 @@ export default function TeacherDashboard({ store, currentUser, selectedGroupId, 
         eyebrow="Espacio del docente"
         title="De la entrega de código a la"
         emphasis="evidencia"
-        description="Gestione grupos NRC, cargue entregables .py y explore los diagnósticos por pilar, sugerencias opcionales y pensamiento computacional."
+        description="Gestione grupos NRC, cargue entregables Java (.java / .zip) y explore métricas QMOOD, diagnósticos por pilar, sugerencias opcionales y pensamiento computacional."
         actions={
           <Button icon="plus" onClick={() => setDialog({ mode: 'form', group: null })}>
             Nuevo grupo

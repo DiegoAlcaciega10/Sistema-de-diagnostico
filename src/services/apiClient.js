@@ -99,3 +99,35 @@ export const usersApi = {
   update: (id, changes) => request(`/api/usuarios/${id}`, { method: 'PATCH', body: changes }),
   remove: (id) => request(`/api/usuarios/${id}`, { method: 'DELETE' }),
 }
+
+export const analysisApi = {
+  analyzeFile: async (file) => {
+    const formData = new FormData()
+    formData.append('archivo', file)
+
+    const headers = {}
+    const token = sessionToken.read()
+    if (token) headers.Authorization = `Bearer ${token}`
+
+    let response
+    try {
+      response = await fetch(`${API_URL}/api/analizar`, {
+        method: 'POST',
+        headers,
+        body: formData,
+      })
+    } catch {
+      throw new ApiError(0, 'No se pudo conectar con el servidor. Verifique que el backend esté en ejecución.')
+    }
+
+    const data = await response.json().catch(() => null)
+    if (!response.ok) {
+      if (response.status === 401) {
+        sessionToken.clear()
+        window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+      }
+      throw new ApiError(response.status, errorMessage(response.status, data))
+    }
+    return data
+  },
+}

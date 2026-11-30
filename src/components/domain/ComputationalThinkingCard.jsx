@@ -7,7 +7,7 @@ export default function ComputationalThinkingCard({ data }) {
   return (
     <GhBox
       title="Estimación Interpretativa de Pensamiento Computacional"
-      subtitle="Observaciones aproximadas derivadas de evidencias estructurales del archivo .py."
+      subtitle="Observaciones aproximadas derivadas de evidencias AST en Java (.java / .zip)."
       actions={
         <span className="rounded-md border border-slate-300 bg-white px-2 py-1 font-mono text-[10px] text-slate-500">
           Prompt {data.promptVersion}

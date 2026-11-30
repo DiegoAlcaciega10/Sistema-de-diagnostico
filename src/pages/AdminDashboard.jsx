@@ -65,7 +65,7 @@ export default function AdminDashboard({ store, currentUser, initialTab, selecte
         title="Gobernanza y"
         emphasis="supervisión"
         suffix="del sistema"
-        description="Administre cuentas, supervise servicios, consulte los criterios metodológicos y revise diagnósticos sin alterarlos."
+        description="Administre cuentas, supervise servicios, consulte los criterios QMOOD y revise diagnósticos Java sin alterarlos."
       />
 
       <div className="mt-6">

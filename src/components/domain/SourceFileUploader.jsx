@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { PIPELINE_STEPS } from '../../data/mockData'
-import { useAnalysisPipeline } from '../../hooks/useAnalysisPipeline'
-import { usePythonFileValidator } from '../../hooks/usePythonFileValidator'
+import { useSourceFileValidator } from '../../hooks/useSourceFileValidator'
+import { analysisApi } from '../../services/apiClient'
 import ChevronPipeline from '../charts/ChevronPipeline'
 import Button from '../ui/Button'
 import GhBox from '../ui/GhBox'
@@ -10,11 +10,15 @@ import MethodologicalBanner from '../ui/MethodologicalBanner'
 
 const formatSize = (bytes) => `${(bytes / 1024).toFixed(1)} KB`
 
-export default function PythonFileUploader({ group, onComplete }) {
+export default function SourceFileUploader({ group, onComplete }) {
   const inputRef = useRef(null)
   const [dragging, setDragging] = useState(false)
-  const validator = usePythonFileValidator()
-  const pipeline = useAnalysisPipeline(PIPELINE_STEPS)
+  const [analyzing, setAnalyzing] = useState(false)
+  const [activeStep, setActiveStep] = useState(-1)
+  const [progress, setProgress] = useState(0)
+  const [completed, setCompleted] = useState(false)
+  const [apiError, setApiError] = useState('')
+  const validator = useSourceFileValidator()
 
   const handleDrop = (event) => {
     event.preventDefault()
@@ -22,21 +26,45 @@ export default function PythonFileUploader({ group, onComplete }) {
     validator.addFiles(event.dataTransfer.files)
   }
 
-  const handleAnalyze = () => {
-    if (!validator.isReady || pipeline.isRunning) return
-    const entries = validator.entries.map((entry) => ({
-      studentName: entry.studentName,
-      fileName: entry.file.name,
-    }))
-    pipeline.start(() => {
-      onComplete(entries)
+  const handleAnalyze = async () => {
+    if (!validator.isReady || analyzing) return
+    setApiError('')
+    setCompleted(false)
+    setAnalyzing(true)
+    setActiveStep(0)
+    setProgress(15)
+
+    try {
+      const results = []
+      const total = validator.entries.length
+      for (let idx = 0; idx < total; idx += 1) {
+        const entry = validator.entries[idx]
+        setActiveStep(Math.min(idx + 1, PIPELINE_STEPS.length - 1))
+        const report = await analysisApi.analyzeFile(entry.file)
+        results.push({
+          studentName: entry.studentName,
+          fileName: entry.file.name,
+          report,
+        })
+        setProgress(Math.round(((idx + 1) / total) * 100))
+      }
+
+      setActiveStep(PIPELINE_STEPS.length - 1)
+      setCompleted(true)
+      onComplete(results)
       validator.reset()
-    })
+    } catch (error) {
+      setApiError(error?.message ?? 'No se pudo analizar el archivo en el backend.')
+      setProgress(0)
+      setActiveStep(-1)
+    } finally {
+      setAnalyzing(false)
+    }
   }
 
   return (
     <GhBox
-      title="Carga de trabajos .py"
+      title="Carga de trabajos Java"
       subtitle={`Grupo NRC ${group.nrc} · ${group.subject}`}
       actions={
         <span className="rounded-full border border-slate-300 bg-white px-2 py-0.5 font-mono text-[10px] text-slate-500">
@@ -46,8 +74,11 @@ export default function PythonFileUploader({ group, onComplete }) {
       bodyClassName="p-4"
     >
       <MethodologicalBanner tone="readonly" title="Alcance de la carga">
-        Se aceptan exclusivamente archivos <code className="font-mono">.py</code>. No se admiten ZIP, carpetas ni enlaces
-        de GitHub; el análisis usa solo los archivos seleccionados en esta sesión.
+        Se aceptan archivos <code className="font-mono">.java</code> y proyectos <code className="font-mono">.zip</code>.
+        El analizador <code className="font-mono">tree-sitter-java</code> ignora <code className="font-mono">/target</code>,{' '}
+        <code className="font-mono">/build</code>, <code className="font-mono">/bin</code>,{' '}
+        <code className="font-mono">.git</code> y pruebas <code className="font-mono">*Test.java</code>. Los resultados se
+        calculan en tiempo real sin guardarse en base de datos por ahora.
       </MethodologicalBanner>
 
       <div
@@ -58,41 +89,43 @@ export default function PythonFileUploader({ group, onComplete }) {
         onDragOver={(event) => event.preventDefault()}
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
-        className={`mt-4 rounded-md border-2 border-dashed px-5 py-7 text-center transition-colors ${
-          dragging ? 'border-brand bg-indigo-50' : 'border-slate-300 bg-slate-50'
+        className={`mt-4 rounded-md border-2 border-dashed px-5 py-8 text-center transition-colors ${
+          dragging ? 'border-brand bg-indigo-50/70' : 'border-slate-300 bg-slate-50 hover:border-slate-400'
         }`}
       >
-        <Icon name="upload" className="mx-auto h-7 w-7 text-brand" />
-        <p className="mt-2 text-sm font-semibold text-slate-900">Arrastre aquí los entregables</p>
-        <p className="mt-1 text-xs text-slate-500">Carga múltiple · extensión .py · sin archivos ZIP ni enlaces externos</p>
+        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-white text-brand">
+          <Icon name="upload" className="h-5 w-5" />
+        </span>
+        <p className="mt-3 text-sm font-semibold text-slate-900">Arrastre aquí los entregables</p>
+        <p className="mt-1 text-xs text-slate-500">Carga múltiple · .java o .zip · sin enlaces externos</p>
         <input
           ref={inputRef}
           type="file"
           multiple
-          accept=".py"
-          aria-label="Seleccionar archivos Python .py"
+          accept=".java,.zip"
+          aria-label="Seleccionar archivos Java .java o proyectos .zip"
           className="hidden"
           onChange={(event) => {
             validator.addFiles(event.target.files)
             event.target.value = ''
           }}
         />
-        <Button variant="secondary" size="sm" icon="file" className="mt-4" onClick={() => inputRef.current?.click()}>
-          Seleccionar archivos .py
+        <Button variant="secondary" size="sm" icon="archive" className="mt-4" onClick={() => inputRef.current?.click()}>
+          Seleccionar archivos
         </Button>
       </div>
 
       {validator.errors.length > 0 ? (
-        <div className="mt-4 rounded-md border border-rose-200 bg-rose-50 p-3" role="alert">
+        <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3" role="alert">
           <div className="flex items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-xs font-semibold text-rose-800">
+            <p className="flex items-center gap-2 text-xs font-bold text-rose-800">
               <Icon name="circleAlert" className="h-4 w-4" />
               Archivos rechazados
             </p>
             <button
               type="button"
               onClick={validator.clearErrors}
-              className="text-[11px] font-semibold text-rose-800 underline underline-offset-2"
+              className="text-[11px] font-bold text-rose-800 underline underline-offset-2"
             >
               Limpiar avisos
             </button>
@@ -103,8 +136,8 @@ export default function PythonFileUploader({ group, onComplete }) {
             ))}
           </ul>
           <p className="mt-2 text-[10px] text-rose-700">
-            Extensiones rechazadas con frecuencia: <code className="font-mono">.cs</code>,{' '}
-            <code className="font-mono">.java</code>, <code className="font-mono">.zip</code>.
+            Extensiones rechazadas con frecuencia: <code className="font-mono">.py</code>,{' '}
+            <code className="font-mono">.cs</code>, <code className="font-mono">.txt</code>.
           </p>
         </div>
       ) : null}
@@ -112,10 +145,12 @@ export default function PythonFileUploader({ group, onComplete }) {
       {validator.entries.length > 0 ? (
         <ul className="mt-4 space-y-2">
           {validator.entries.map((entry) => (
-            <li key={entry.id} className="flex flex-wrap items-center gap-3 rounded-md border border-slate-300 p-3">
-              <Icon name="file" className="h-4 w-4 shrink-0 text-brand" />
+            <li key={entry.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-300 bg-white p-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-brand">
+                <Icon name={entry.file.name.toLowerCase().endsWith('.zip') ? 'archive' : 'java'} className="h-4 w-4" />
+              </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-mono text-[11px] text-slate-900">{entry.file.name}</p>
+                <p className="truncate font-mono text-[11px] font-semibold text-ink">{entry.file.name}</p>
                 <p className="text-[10px] text-slate-500">{formatSize(entry.file.size)}</p>
               </div>
               <label className="flex items-center gap-2 text-[11px] text-slate-500">
@@ -126,14 +161,14 @@ export default function PythonFileUploader({ group, onComplete }) {
                   onChange={(event) => validator.updateStudentName(entry.id, event.target.value)}
                   placeholder="Nombre completo"
                   aria-label={`Nombre del estudiante para ${entry.file.name}`}
-                  className="w-44 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 focus:border-brand focus:outline-none"
+                  className="w-44 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
                 />
               </label>
               <button
                 type="button"
                 onClick={() => validator.removeEntry(entry.id)}
                 aria-label={`Quitar ${entry.file.name}`}
-                className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
               >
                 <Icon name="close" className="h-4 w-4" />
               </button>
@@ -142,23 +177,28 @@ export default function PythonFileUploader({ group, onComplete }) {
         </ul>
       ) : null}
 
-      <div className="mt-5 border-t border-slate-300 pt-4">
+      <div className="mt-6 border-t border-slate-300/70 pt-5">
         <ChevronPipeline
           steps={PIPELINE_STEPS}
-          activeIndex={pipeline.activeIndex}
-          completed={pipeline.completed}
+          activeIndex={activeStep}
+          completed={completed}
           title="Progreso del análisis"
         />
-        <div className="mt-3 flex flex-wrap items-center gap-4">
+        {apiError ? (
+          <div className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800" role="alert">
+            {apiError}
+          </div>
+        ) : null}
+        <div className="mt-4 flex flex-wrap items-center gap-4">
           <progress
             className="progress-editorial min-w-48 flex-1"
-            value={pipeline.progress}
+            value={progress}
             max="100"
             aria-label="Progreso del análisis de entregables"
           />
-          <span className="font-mono text-xs text-brand">{pipeline.progress}%</span>
-          <Button icon="sparkles" onClick={handleAnalyze} disabled={!validator.isReady || pipeline.isRunning}>
-            {pipeline.isRunning ? 'Analizando…' : 'Analizar entregables'}
+          <span className="font-mono text-xs font-bold text-brand">{progress}%</span>
+          <Button icon="sparkles" onClick={handleAnalyze} disabled={!validator.isReady || analyzing}>
+            {analyzing ? 'Analizando…' : 'Analizar entregables'}
           </Button>
         </div>
         {!validator.isReady && validator.entries.length > 0 ? (

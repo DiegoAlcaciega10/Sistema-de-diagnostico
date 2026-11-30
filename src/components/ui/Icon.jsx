@@ -43,6 +43,16 @@ const icons = {
   circleCheck: Lucide.CircleCheck,
   circleAlert: Lucide.CircleAlert,
   terminal: Lucide.Terminal,
+  java: Lucide.Coffee,
+  archive: Lucide.FileArchive,
+  target: Lucide.Target,
+  gauge: Lucide.Gauge,
+  graduation: Lucide.GraduationCap,
+  lightbulb: Lucide.Lightbulb,
+  scan: Lucide.ScanSearch,
+  trend: Lucide.TrendingUp,
+  alertOctagon: Lucide.OctagonAlert,
+  refresh: Lucide.RefreshCw,
 }
 
 export default function Icon({ name, className = 'h-4 w-4', strokeWidth = 1.8, ...props }) {

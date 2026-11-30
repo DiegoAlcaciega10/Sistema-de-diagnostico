@@ -12,6 +12,9 @@ const legend = [
 
 export default function SegmentedBlocksChart({ distributions = [], title = 'Distribución por pilar' }) {
   const blockCount = 8
+  const count = Math.max(distributions.length, 1)
+  const step = 360 / count
+  const blockWidth = Math.min(52, step - 26)
 
   const blocksFor = (item) => {
     const total = item.total || 0
@@ -32,19 +35,20 @@ export default function SegmentedBlocksChart({ distributions = [], title = 'Dist
 
   return (
     <figure>
-      {title ? <figcaption className="text-sm font-semibold text-slate-900">{title}</figcaption> : null}
+      {title ? <figcaption className="sr-only">{title}</figcaption> : null}
       <svg
         viewBox="0 0 360 210"
-        className="mt-3 h-52 w-full"
+        className="mt-2 h-52 w-full"
         role="img"
         aria-label={`Distribución de estudiantes por pilar. ${summary}`}
       >
         <title>{title}</title>
         <desc>{summary}</desc>
         {distributions.map((item, index) => {
-          const x = 20 + index * 86
+          const x = step * index + (step - blockWidth) / 2
           return (
             <g key={item.id}>
+              <rect x={x - 4} y="9" width={blockWidth + 8} height="166" rx="8" fill="#f7f9fd" />
               {blocksFor(item).map((level, row) => {
                 const y = 14 + row * 19
                 return (
@@ -52,18 +56,18 @@ export default function SegmentedBlocksChart({ distributions = [], title = 'Dist
                     key={`${item.id}-${row}`}
                     x={x}
                     y={y}
-                    width="52"
+                    width={blockWidth}
                     height="13"
-                    rx="2"
-                    fill={level === 'Vacio' ? '#f1f5f9' : levelColors[level]}
-                    opacity={level === 'Vacio' ? 1 : 0.9}
+                    rx="3"
+                    fill={level === 'Vacio' ? '#e8ecf5' : levelColors[level]}
+                    opacity={level === 'Vacio' ? 1 : 0.95}
                   />
                 )
               })}
-              <text x={x + 26} y="182" textAnchor="middle" fontSize="10" fill="#475569">
-                {item.name.slice(0, 4)}
+              <text x={x + blockWidth / 2} y="190" textAnchor="middle" fontSize="10" fontWeight="600" fill="#475569">
+                {item.name.slice(0, 5)}
               </text>
-              <text x={x + 26} y="197" textAnchor="middle" fontSize="9" fill="#94a3b8">
+              <text x={x + blockWidth / 2} y="203" textAnchor="middle" fontSize="9" fill="#94a3b8">
                 n={item.total}
               </text>
             </g>

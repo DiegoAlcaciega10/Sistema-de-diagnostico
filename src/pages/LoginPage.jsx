@@ -26,8 +26,9 @@ export default function LoginPage({ onLogin, error, onNavigate }) {
           Su espacio de diagnóstico pedagógico
         </h1>
         <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-600">
-          Ingrese con su cuenta institucional para gestionar grupos, analizar entregables Python y consultar
-          diagnósticos por pilar. No hay registro público ni recuperación de contraseña en este prototipo.
+          Ingrese con su cuenta institucional para gestionar grupos, analizar entregables Java (.java / .zip) con
+          métricas QMOOD y consultar diagnósticos por pilar. No hay registro público ni recuperación de contraseña en
+          este prototipo.
         </p>
         <MethodologicalBanner tone="estimation" title="Uso responsable de la información" className="mt-6">
           Los diagnósticos apoyan la tutoría; no constituyen calificaciones académicas ni decisiones definitivas sobre

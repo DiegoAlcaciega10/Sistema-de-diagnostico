@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react'
 import { PILLARS } from '../../data/mockData'
+import { OQI_REFERENCE, QMOOD_L1 } from '../../data/qmood'
 import ConcentricArcsChart from '../charts/ConcentricArcsChart'
 import GridLineBarChart from '../charts/GridLineBarChart'
+import IndexGaugeChart from '../charts/IndexGaugeChart'
+import QmoodRadarChart from '../charts/QmoodRadarChart'
 import SegmentedBlocksChart from '../charts/SegmentedBlocksChart'
 import DiagnosisFilters from './DiagnosisFilters'
 import Button from '../ui/Button'
@@ -43,8 +46,37 @@ export default function GroupSummaryView({ group, students, diagnosesByStudent, 
   )
 
   const pillarScores = useMemo(() => {
-    const source = rows[0]?.diagnosis?.pillars ?? PILLARS.map((pillar) => ({ ...pillar, score: 0 }))
-    return source.map((pillar) => ({ ...pillar, shortName: shortNames[pillar.id] ?? pillar.name }))
+    const total = rows.length
+    return PILLARS.map((pillar) => {
+      const sum = rows.reduce((accumulator, { diagnosis }) => {
+        const found = diagnosis.pillars?.find((item) => item.id === pillar.id)
+        return accumulator + (found?.score ?? 0)
+      }, 0)
+      const score = total > 0 ? sum / total : 0
+      return { ...pillar, score, shortName: shortNames[pillar.id] ?? pillar.name }
+    })
+  }, [rows])
+
+  const groupQmood = useMemo(() => {
+    if (rows.length === 0) {
+      return {
+        oqi: 0,
+        tdpi: 0,
+        l1: Object.fromEntries(QMOOD_L1.map((attr) => [attr.id, 0])),
+        alertCount: 0,
+      }
+    }
+    const count = rows.length
+    const oqi = rows.reduce((sum, { diagnosis }) => sum + (diagnosis.qmood?.oqi ?? 0), 0) / count
+    const tdpi = rows.reduce((sum, { diagnosis }) => sum + (diagnosis.qmood?.tdpi ?? 0), 0) / count
+    const alertCount = rows.reduce((sum, { diagnosis }) => sum + (diagnosis.qmood?.alerts?.length ?? 0), 0)
+    const l1 = Object.fromEntries(
+      QMOOD_L1.map((attr) => [
+        attr.id,
+        rows.reduce((sum, { diagnosis }) => sum + (diagnosis.qmood?.l1?.[attr.id] ?? 0), 0) / count,
+      ]),
+    )
+    return { oqi, tdpi, l1, alertCount }
   }, [rows])
 
   const filteredRows = rows.filter(({ student, diagnosis }) => {
@@ -62,33 +94,61 @@ export default function GroupSummaryView({ group, students, diagnosesByStudent, 
         </MethodologicalBanner>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
         <GhBox
-          title="Dominio por pilar"
-          subtitle="Nivel estimado de cada estudiante"
+          title="Índices QMOOD del grupo"
+          subtitle="Promedio OQI y TDPI sobre las entregas analizadas"
+          actions={
+            <span className="rounded border border-slate-300 bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-slate-600">
+              {groupQmood.alertCount} alerta(s)
+            </span>
+          }
+          bodyClassName="p-4 space-y-4"
+        >
+          <IndexGaugeChart
+            value={groupQmood.oqi}
+            max={OQI_REFERENCE}
+            label="OQI Promedio"
+            hint="Suma directa de los 6 atributos de calidad L1."
+            color="#4f46e5"
+            compact
+          />
+          <div className="border-t border-slate-200 pt-4">
+            <IndexGaugeChart
+              value={groupQmood.tdpi}
+              max={11}
+              label="TDPI Promedio"
+              hint="Suma de 11 métricas L3 normalizadas en [0, 11]."
+              color="#0d9488"
+              compact
+            />
+          </div>
+        </GhBox>
+
+        <GhBox
+          title="Perfil promedio de calidad L1 (Matriz L12)"
+          subtitle="Reutilización, Flexibilidad, Comprensibilidad, Funcionalidad, Extensibilidad y Efectividad"
           bodyClassName="p-4"
         >
+          <QmoodRadarChart l1={groupQmood.l1} title="Perfil L1 promedio del grupo" />
+        </GhBox>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        <GhBox title="Dominio por pilar" subtitle="Estimación estructural reciente" bodyClassName="p-4">
           <ConcentricArcsChart title="" pillars={pillarScores} />
         </GhBox>
-        <GhBox
-          title="Distribución de niveles"
-          subtitle="Bloques por pilar y semáforo de dominio"
-          bodyClassName="p-4"
-        >
+        <GhBox title="Distribución de niveles" subtitle="Bloques por pilar y nivel" bodyClassName="p-4">
           <SegmentedBlocksChart title="" distributions={distributions} />
         </GhBox>
-        <GhBox
-          title="Desempeño estructural"
-          subtitle="Grilla cartesiana y puntos de referencia"
-          bodyClassName="p-4"
-        >
+        <GhBox title="Desempeño estructural" subtitle="Puntaje normalizado por pilar" bodyClassName="p-4">
           <GridLineBarChart title="" pillars={pillarScores} />
         </GhBox>
       </div>
 
       <GhBox
         title="Estudiantes del grupo"
-        subtitle="Seleccione un estudiante para consultar su diagnóstico individual."
+        subtitle="Seleccione un estudiante para inspeccionar sus métricas QMOOD L3/L1, clases AST y evidencias."
         bodyClassName="p-0"
         footer={<p className="text-[11px] text-slate-500">{filteredRows.length} de {rows.length} diagnósticos visibles</p>}
       >
@@ -102,17 +162,19 @@ export default function GroupSummaryView({ group, students, diagnosesByStudent, 
           tabIndex={0}
         >
           <table className="diagnosis-table">
-            <caption className="sr-only">Diagnósticos por estudiante y pilar de la POO</caption>
+            <caption className="sr-only">Diagnósticos Java QMOOD por estudiante y pilar de la POO</caption>
             <thead>
               <tr>
                 <th scope="col">Estudiante</th>
+                <th scope="col">Archivo</th>
+                <th scope="col">OQI</th>
+                <th scope="col">TDPI</th>
                 {PILLARS.map((pillar) => (
                   <th key={pillar.id} scope="col">
                     {pillar.name}
                   </th>
                 ))}
                 <th scope="col">Nivel global</th>
-                <th scope="col">Fecha</th>
                 <th scope="col">Inspección</th>
               </tr>
             </thead>
@@ -128,6 +190,15 @@ export default function GroupSummaryView({ group, students, diagnosesByStudent, 
                       {student.name}
                     </button>
                   </th>
+                  <td data-label="Archivo" className="font-mono text-[11px] text-slate-600">
+                    {diagnosis.fileName}
+                  </td>
+                  <td data-label="OQI" className="font-mono text-xs font-semibold text-slate-900">
+                    {(diagnosis.qmood?.oqi ?? 0).toFixed(2)}
+                  </td>
+                  <td data-label="TDPI" className="font-mono text-xs font-semibold text-teal-700">
+                    {(diagnosis.qmood?.tdpi ?? 0).toFixed(2)}
+                  </td>
                   {PILLARS.map((pillar) => {
                     const value = diagnosis.pillars.find((item) => item.id === pillar.id)
                     return (
@@ -139,9 +210,6 @@ export default function GroupSummaryView({ group, students, diagnosesByStudent, 
                   <td data-label="Nivel global">
                     <StatusBadge level={diagnosis.overallLevel} />
                   </td>
-                  <td data-label="Fecha" className="font-mono text-[11px] text-slate-500">
-                    {diagnosis.analyzedAt}
-                  </td>
                   <td data-label="Inspección">
                     <Button
                       variant="outline"
@@ -150,7 +218,7 @@ export default function GroupSummaryView({ group, students, diagnosesByStudent, 
                       onClick={() => onOpenStudent?.(student)}
                       aria-label={`Abrir diagnóstico de ${student.name}`}
                     >
-                      Abrir diagnóstico
+                      Inspeccionar
                     </Button>
                   </td>
                 </tr>

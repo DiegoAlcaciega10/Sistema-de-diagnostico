@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react'
 
 const createId = () => `file-${Math.random().toString(36).slice(2, 9)}`
-const isPythonFile = (file) => file.name.toLowerCase().endsWith('.py')
+const isSupportedFile = (file) => /\.(java|zip)$/i.test(file.name)
 
-export function usePythonFileValidator() {
+export function useSourceFileValidator() {
   const [entries, setEntries] = useState([])
   const [errors, setErrors] = useState([])
 
@@ -14,10 +14,10 @@ export function usePythonFileValidator() {
       const rejected = []
 
       incoming.forEach((file) => {
-        if (!isPythonFile(file)) {
+        if (!isSupportedFile(file)) {
           const extension = file.name.includes('.') ? `.${file.name.split('.').pop()}` : 'sin extensión'
           rejected.push(
-            `${file.name}: extensión ${extension} no admitida. Solo se aceptan archivos .py; no ZIP, carpetas ni enlaces externos.`,
+            `${file.name}: extensión ${extension} no admitida. Solo se aceptan archivos .java y proyectos .zip.`,
           )
         } else if (entries.some((entry) => entry.file.name === file.name)) {
           rejected.push(`${file.name}: ya fue agregado a la lista de entregables.`)

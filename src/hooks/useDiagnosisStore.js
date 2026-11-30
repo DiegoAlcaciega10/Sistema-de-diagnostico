@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { mapReportToDiagnosis } from '../services/qmoodMapper'
 import {
   createDiagnosisFromUpload,
   initialDiagnoses,
@@ -55,7 +56,7 @@ export function useDiagnosisStore() {
     const newStudents = []
     const newDiagnoses = []
 
-    entries.forEach(({ studentName, fileName }) => {
+    entries.forEach(({ studentName, fileName, report }) => {
       const studentId = createId('s')
       newStudents.push({
         id: studentId,
@@ -64,12 +65,16 @@ export function useDiagnosisStore() {
         groupId,
         teacherId,
       })
-      newDiagnoses.push(createDiagnosisFromUpload({ studentId, fileName }))
+      newDiagnoses.push(
+        report
+          ? mapReportToDiagnosis({ studentId, fileName, report })
+          : createDiagnosisFromUpload({ studentId, fileName }),
+      )
     })
 
     setStudents((current) => [...current, ...newStudents])
     setDiagnoses((current) => [...current, ...newDiagnoses])
-    return newDiagnoses
+    return { newStudents, newDiagnoses }
   }, [])
 
   const studentsByGroup = useMemo(() => {

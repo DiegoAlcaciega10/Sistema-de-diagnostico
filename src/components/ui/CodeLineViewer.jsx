@@ -1,14 +1,28 @@
 import Icon from './Icon'
 
-const evidencePattern = /(ABC|@abstractmethod|Protocol|__|class\s+\w+\([^)]*\)|self\._\w+|\bpass\b|isinstance|super\(\))/
+const evidencePattern =
+  /(private|protected|@Override|instanceof|extends|implements|interface|static|abstract|class\s+\w+|public\s+[\w<>,\s]+\s+\w+\()/
+
+const formatAstNode = (node) => {
+  if (typeof node === 'string') return node
+  if (node && typeof node === 'object') {
+    const label = node.label ?? 'ast_node'
+    const detail = node.type ?? ''
+    return detail ? `${label}: ${detail}` : label
+  }
+  return String(node ?? '')
+}
 
 const astTokens = (astNodes = []) =>
   astNodes
-    .map((node) => node.split(':').slice(1).join(':').trim() || node)
+    .map((node) => {
+      const text = formatAstNode(node)
+      return text.split(':').slice(1).join(':').trim() || text
+    })
     .filter((token) => token.length > 2)
 
 export default function CodeLineViewer({
-  title = 'Visor de código · GitHub blob',
+  title = 'Visor de código · AST Java',
   fileName,
   code = '',
   astNodes = [],
@@ -34,7 +48,7 @@ export default function CodeLineViewer({
 
       <div className="overflow-x-auto py-2">
         <table className="w-full border-collapse font-mono text-[11px] leading-relaxed">
-          <caption className="sr-only">Evidencia de código Python con líneas detectadas por el análisis</caption>
+          <caption className="sr-only">Evidencia de código Java con líneas detectadas por el análisis AST</caption>
           <tbody>
             {lines.map((line, index) => {
               const lineNumber = index + 1
@@ -67,14 +81,17 @@ export default function CodeLineViewer({
             Nodos AST detectados
           </p>
           <div className="flex flex-wrap gap-1.5">
-            {astNodes.map((node) => (
-              <span
-                key={node}
-                className="rounded-full border border-indigo-700/60 bg-indigo-950 px-2 py-0.5 font-mono text-[10px] text-indigo-300"
-              >
-                {node}
-              </span>
-            ))}
+            {astNodes.map((node) => {
+              const text = formatAstNode(node)
+              return (
+                <span
+                  key={text}
+                  className="rounded-full border border-indigo-700/60 bg-indigo-950 px-2 py-0.5 font-mono text-[10px] text-indigo-300"
+                >
+                  {text}
+                </span>
+              )
+            })}
           </div>
         </div>
       ) : null}

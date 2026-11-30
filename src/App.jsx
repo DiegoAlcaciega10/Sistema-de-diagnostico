@@ -19,12 +19,12 @@ export default function App() {
   const activeGroup = store.groups.find((group) => group.id === selectedGroupId) ?? store.groups[0]
   const breadcrumb =
     view === 'teacher'
-      ? ['docente', `NRC-${activeGroup?.nrc ?? '…'}-${activeGroup?.subject.split(' ')[0] ?? 'POO'}`]
+      ? ['docente', `NRC-${activeGroup?.nrc ?? '…'}-${activeGroup?.subject?.split(' ')[0] ?? 'POO'}`]
       : view === 'admin'
         ? ['admin', 'gobernanza']
         : view === 'login'
           ? ['acceso', 'login']
-          : ['sistema', 'diagnóstico']
+          : ['sistema', 'QMOOD / Java']
 
   const navigate = useCallback(
     (nextView, tab) => {
@@ -93,16 +93,16 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-white">
+    <div className="flex min-h-dvh flex-col">
       <TopNavbar user={auth.user} breadcrumb={breadcrumb} onNavigate={navigate} onLogout={handleLogout} />
       {auth.user && auth.isExpiringSoon ? (
         <SessionExpiryBanner expiresAt={auth.expiresAt} onRenew={auth.renew} />
       ) : null}
       <div className="flex-1">{renderView()}</div>
-      <footer className="border-t border-slate-300 bg-slate-50">
+      <footer className="border-t border-slate-300/80 bg-white/70 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-[11px] text-slate-500 sm:px-6 lg:px-8">
           <p>Prototipo académico · estimaciones pedagógicas, no calificaciones.</p>
-          <p className="font-mono">React · Tailwind CSS · autenticación con API REST · resto de datos simulados</p>
+          <p className="font-mono">QMOOD L3/L12 · OQI · TDPI · Java AST · datos simulados en esta fase</p>
         </div>
       </footer>
     </div>

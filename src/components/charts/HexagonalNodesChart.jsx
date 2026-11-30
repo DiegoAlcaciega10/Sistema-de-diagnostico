@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 const levelColors = {
   Deficiente: '#e11d48',
   'En desarrollo': '#d97706',
@@ -11,61 +13,74 @@ const hexPoints = (centerX, centerY, radius) =>
   }).join(' ')
 
 const shortLabels = {
-  Descomposición: 'Descomp.',
-  'Reconocimiento de patrones': 'Patrones',
-  Abstracción: 'Abstrac.',
-  'Diseño de algoritmos': 'Algoritmos',
+  Descomposición: 'Descomposición',
+  'Abstracción PC': 'Abstracción PC',
+  'Reformulación / Generalización': 'Reformulación',
 }
 
+/** Nodos hexagonales conectados para las dimensiones de pensamiento computacional. */
 export default function HexagonalNodesChart({ dimensions = [], title = 'Dimensiones del pensamiento computacional' }) {
+  const gradientId = useId().replace(/:/g, '')
   const summary = dimensions
     .map((dimension) => `${dimension.name}: ${dimension.level ?? 'sin estimación'}`)
     .join(', ')
-  const positions = dimensions.map((_, index) => ({ x: 56 + index * 104, y: 88 }))
+  const step = 440 / Math.max(dimensions.length + 1, 4)
+  const positions = dimensions.map((_, index) => ({ x: step * (index + 1), y: 92 }))
 
   return (
     <figure>
-      {title ? <figcaption className="text-sm font-semibold text-slate-900">{title}</figcaption> : null}
+      {title ? <figcaption className="sr-only">{title}</figcaption> : null}
       <svg
-        viewBox="0 0 440 180"
-        className="mt-3 h-44 w-full"
+        viewBox="0 0 440 184"
+        className="mt-2 h-44 w-full"
         role="img"
         aria-label={`Estimación interpretativa de pensamiento computacional. ${summary}`}
       >
         <title>{title}</title>
         <desc>{summary}</desc>
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#5b5ce6" />
+            <stop offset="100%" stopColor="#06b6a4" />
+          </linearGradient>
+        </defs>
+
+        <line x1="24" y1="92" x2="416" y2="92" stroke="#e4e9f2" strokeDasharray="4 6" />
         {positions.slice(0, -1).map((position, index) => {
           const next = positions[index + 1]
           return (
             <line
               key={`link-${index}`}
-              x1={position.x}
+              x1={position.x + 42}
               y1={position.y}
-              x2={next.x}
+              x2={next.x - 42}
               y2={next.y}
-              stroke="#c7d2fe"
-              strokeWidth="2"
+              stroke={`url(#${gradientId})`}
+              strokeWidth="3"
+              strokeLinecap="round"
             />
           )
         })}
+
         {dimensions.map((dimension, index) => {
           const position = positions[index]
-          const fill = levelColors[dimension.level] ?? '#e2e8f0'
+          const fill = levelColors[dimension.level] ?? '#94a3b8'
           return (
             <g key={dimension.name}>
               <title>{`${dimension.name}: ${dimension.level ?? 'sin estimación'}. ${dimension.evidence ?? ''}`}</title>
+              <circle cx={position.x} cy={position.y} r="48" fill="#f7f9fd" />
               <polygon
-                points={hexPoints(position.x, position.y, 38)}
+                points={hexPoints(position.x, position.y, 40)}
                 fill={fill}
-                fillOpacity="0.13"
-                stroke="#4f46e5"
-                strokeWidth="2"
+                fillOpacity="0.14"
+                stroke={`url(#${gradientId})`}
+                strokeWidth="2.5"
               />
-              <circle cx={position.x} cy={position.y} r="5" fill={fill} />
-              <text x={position.x} y={position.y - 16} textAnchor="middle" fontSize="10" fontWeight="600" fill="#0f172a">
-                {shortLabels[dimension.name] ?? dimension.name.slice(0, 8)}
+              <circle cx={position.x} cy={position.y} r="6" fill={fill} />
+              <text x={position.x} y={position.y - 58} textAnchor="middle" fontSize="10" fontWeight="700" fill="#10162f">
+                {shortLabels[dimension.name] ?? dimension.name.slice(0, 14)}
               </text>
-              <text x={position.x} y={position.y + 24} textAnchor="middle" fontSize="9" fill="#64748b">
+              <text x={position.x} y={position.y + 62} textAnchor="middle" fontSize="9" fill="#64748b">
                 {dimension.level ?? '—'}
               </text>
             </g>
