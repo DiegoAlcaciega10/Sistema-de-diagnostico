@@ -11,7 +11,7 @@ import re
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Sequence
 
 import tree_sitter_java as tsjava
 from tree_sitter import Language, Node, Parser, Tree
@@ -24,6 +24,17 @@ IGNORED_DIRS = {"target", "build", "bin", ".git"}
 OBJECT_METHODS = {"toString", "equals", "hashCode"}
 TYPE_KEYWORDS = {"extends", "super", "void"}
 TYPE_TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_$]*")
+
+# Límites de seguridad para los ZIP: el contenido se lee en memoria, así que se acota antes de
+# descomprimir para que un ZIP malicioso (una «bomba ZIP») no agote la memoria del servidor.
+MAX_ARCHIVOS_JAVA_ZIP = 300
+MAX_BYTES_POR_ARCHIVO = 1 * 1024 * 1024  # 1 MB por archivo .java descomprimido
+MAX_BYTES_DESCOMPRIMIDOS = 20 * 1024 * 1024  # 20 MB de código .java en total
+MAX_ENTRADAS_ZIP = 5000  # entradas de cualquier tipo (incluye carpetas e imágenes ignoradas)
+
+
+class ArchivoRechazado(ValueError):
+    """La entrega no cumple los límites o no es un ZIP válido. El mensaje se muestra al docente."""
 
 
 @dataclass
@@ -60,6 +71,44 @@ def _should_ignore_path(path_parts: Iterable[str], filename: str) -> bool:
     if filename.endswith("Test.java"):
         return True
     return False
+
+
+def leer_java_del_zip(zf: zipfile.ZipFile) -> list[tuple[str, bytes]]:
+    """Lee los .java del ZIP respetando los límites de cantidad y tamaño.
+
+    El tamaño declarado en el ZIP se comprueba antes de descomprimir y la lectura se corta en el
+    límite, por si el tamaño declarado es falso.
+    """
+    entradas = zf.infolist()
+    if len(entradas) > MAX_ENTRADAS_ZIP:
+        raise ArchivoRechazado(f"El ZIP tiene demasiadas entradas (máximo {MAX_ENTRADAS_ZIP}).")
+    seleccionadas = []
+    for info in entradas:
+        if info.is_dir():
+            continue
+        parts = Path(info.filename).parts
+        filename = parts[-1] if parts else ""
+        if not _should_ignore_path(parts[:-1], filename):
+            seleccionadas.append(info)
+    if len(seleccionadas) > MAX_ARCHIVOS_JAVA_ZIP:
+        raise ArchivoRechazado(f"El ZIP tiene más de {MAX_ARCHIVOS_JAVA_ZIP} archivos .java.")
+
+    archivos: list[tuple[str, bytes]] = []
+    total = 0
+    for info in seleccionadas:
+        if info.flag_bits & 0x1:
+            raise ArchivoRechazado("El ZIP está protegido con contraseña.")
+        if info.file_size > MAX_BYTES_POR_ARCHIVO:
+            raise ArchivoRechazado(f"{info.filename} supera 1 MB; no parece código fuente de una práctica.")
+        with zf.open(info) as origen:
+            contenido = origen.read(MAX_BYTES_POR_ARCHIVO + 1)
+        if len(contenido) > MAX_BYTES_POR_ARCHIVO:
+            raise ArchivoRechazado(f"{info.filename} supera 1 MB; no parece código fuente de una práctica.")
+        total += len(contenido)
+        if total > MAX_BYTES_DESCOMPRIMIDOS:
+            raise ArchivoRechazado("El código del ZIP supera 20 MB descomprimido.")
+        archivos.append((info.filename, contenido))
+    return archivos
 
 
 def _decode_bytes(raw: bytes) -> str:
@@ -121,21 +170,19 @@ class JavaParser:
 
     def parse_zip_bytes(self, data: bytes, source_name: str = "proyecto.zip") -> ParseBundle:
         """Analiza directamente el contenido binario de un archivo ``.zip``."""
-        files: list[tuple[str, bytes]] = []
-        with zipfile.ZipFile(io.BytesIO(data), "r") as zf:
-            for info in zf.infolist():
-                if info.is_dir():
-                    continue
-                parts = Path(info.filename).parts
-                filename = parts[-1] if parts else ""
-                if _should_ignore_path(parts[:-1], filename):
-                    continue
-                files.append((info.filename, zf.read(info.filename)))
+        try:
+            zf = zipfile.ZipFile(io.BytesIO(data), "r")
+        except (zipfile.BadZipFile, ValueError) as exc:
+            raise ArchivoRechazado("El archivo no es un ZIP válido o está dañado.") from exc
+        with zf:
+            files = leer_java_del_zip(zf)
+        if not files:
+            raise ArchivoRechazado("El ZIP no contiene archivos .java para analizar.")
         return self.parse_in_memory(files, source_name=source_name)
 
     def parse_in_memory(
         self,
-        files: list[tuple[str, bytes | str]],
+        files: Sequence[tuple[str, bytes | str]],
         source_name: str = "proyecto",
     ) -> ParseBundle:
         """Ejecuta el análisis en dos pasadas sobre una lista de pares ``(ruta, contenido)``."""

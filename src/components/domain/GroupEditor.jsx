@@ -11,15 +11,26 @@ export default function GroupEditor({ dialog, group, onClose, onSave, onDelete }
     group ? { nrc: group.nrc, subject: group.subject, period: group.period } : emptyForm,
   )
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   const updateField = (key, value) => setForm((current) => ({ ...current, [key]: value }))
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!form.nrc.trim() || !form.subject.trim()) {
       setError('El NRC y la asignatura son obligatorios.')
       return
     }
-    onSave(form)
+    setSaving(true)
+    const result = await onSave(form)
+    setSaving(false)
+    if (!result?.ok) setError(result?.message ?? 'No se pudo guardar el grupo.')
+  }
+
+  const handleDelete = async () => {
+    setSaving(true)
+    const result = await onDelete()
+    setSaving(false)
+    if (!result?.ok) setError(result?.message ?? 'No se pudo eliminar el grupo.')
   }
 
   return (
@@ -28,13 +39,15 @@ export default function GroupEditor({ dialog, group, onClose, onSave, onDelete }
         isOpen={dialog === 'form'}
         onClose={onClose}
         title={group ? 'Editar grupo NRC' : 'Nuevo grupo NRC'}
-        description="Los grupos se registran únicamente en la memoria del prototipo."
+        description="El grupo se guarda en la base de datos y solo usted puede modificarlo."
         footer={
           <>
             <Button variant="secondary" onClick={onClose}>
               Cancelar
             </Button>
-            <Button onClick={handleSave}>Guardar grupo</Button>
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? 'Guardando…' : 'Guardar grupo'}
+            </Button>
           </>
         }
       >
@@ -81,18 +94,23 @@ export default function GroupEditor({ dialog, group, onClose, onSave, onDelete }
         isOpen={dialog === 'delete'}
         onClose={onClose}
         title="Confirmar eliminación del grupo"
-        description="Se eliminarán también sus estudiantes y diagnósticos asociados en esta sesión."
+        description="Se eliminarán de forma permanente sus estudiantes, entregas y diagnósticos."
         footer={
           <>
             <Button variant="secondary" autoFocus onClick={onClose}>
               Cancelar
             </Button>
-            <Button variant="danger" onClick={onDelete}>
-              Eliminar grupo
+            <Button variant="danger" onClick={handleDelete} disabled={saving}>
+              {saving ? 'Eliminando…' : 'Eliminar grupo'}
             </Button>
           </>
         }
       >
+        {error && dialog === 'delete' ? (
+          <p role="alert" className="mb-3 text-xs text-rose-700">
+            {error}
+          </p>
+        ) : null}
         <p className="text-sm text-slate-500">
           ¿Eliminar el NRC <strong className="text-slate-900">{group?.nrc}</strong> · {group?.subject}?
         </p>

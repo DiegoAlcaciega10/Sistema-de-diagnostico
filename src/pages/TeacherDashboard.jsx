@@ -1,27 +1,35 @@
 import { useState } from 'react'
 import DiagnosisWorkspace from '../components/domain/DiagnosisWorkspace'
 import GroupEditor from '../components/domain/GroupEditor'
+import WorkspaceStatus from '../components/domain/WorkspaceStatus'
 import PageHeader from '../components/layout/PageHeader'
 import Button from '../components/ui/Button'
 
-export default function TeacherDashboard({ store, currentUser, selectedGroupId, onSelectGroup }) {
+export default function TeacherDashboard({ store, selectedGroupId, onSelectGroup }) {
   const [selectedStudent, setSelectedStudent] = useState(null)
   const [dialog, setDialog] = useState(null)
 
-  const saveGroup = (form) => {
-    if (dialog?.group) store.updateGroup(dialog.group.id, form)
-    else store.addGroup({ ...form, teacherId: currentUser.id })
-    setDialog(null)
+  // Las operaciones se guardan en el backend; si fallan, el diálogo sigue abierto con el motivo.
+  const saveGroup = async (form) => {
+    const result = dialog?.group ? await store.updateGroup(dialog.group.id, form) : await store.addGroup(form)
+    if (result.ok) {
+      if (!dialog?.group) onSelectGroup(result.value.id)
+      setDialog(null)
+    }
+    return result
   }
 
-  const removeGroup = () => {
+  const removeGroup = async () => {
     const removedId = dialog?.group?.id
-    store.deleteGroup(removedId)
-    if (removedId === selectedGroupId) {
-      onSelectGroup(store.groups.find((group) => group.id !== removedId)?.id)
-      setSelectedStudent(null)
+    const result = await store.deleteGroup(removedId)
+    if (result.ok) {
+      if (removedId === selectedGroupId) {
+        onSelectGroup(null)
+        setSelectedStudent(null)
+      }
+      setDialog(null)
     }
-    setDialog(null)
+    return result
   }
 
   return (
@@ -39,6 +47,7 @@ export default function TeacherDashboard({ store, currentUser, selectedGroupId, 
       />
 
       <div className="mt-6">
+        <WorkspaceStatus status={store.status} error={store.loadError} onRetry={store.reload} />
         <DiagnosisWorkspace
           groups={store.groups}
           students={store.students}
@@ -52,7 +61,7 @@ export default function TeacherDashboard({ store, currentUser, selectedGroupId, 
           onClearStudent={() => setSelectedStudent(null)}
           onEditGroup={(group) => setDialog({ mode: 'form', group })}
           onDeleteGroup={(group) => setDialog({ mode: 'delete', group })}
-          onAddUploads={(entries, groupId) => store.addUploadedDiagnoses(entries, groupId, currentUser.id)}
+          onAddUploads={(students) => store.addUploadedDiagnoses(students)}
         />
       </div>
 

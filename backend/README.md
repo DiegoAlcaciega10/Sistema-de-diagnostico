@@ -13,12 +13,13 @@ backend/
     config.py          configuración desde variables de entorno o backend/.env
     db.py              conexión a PostgreSQL
     migraciones.py     aplica los archivos de app/sql/ en orden
-    sql/               esquema de la base (001_usuarios.sql, 002_sesiones.sql)
+    sql/               esquema de la base (001 usuarios, 002 sesiones, 003 grupos y análisis QMOOD)
     seguridad.py       hash de contraseñas (scrypt) y tokens JWT
     repositorios/      consultas SQL
-    servicios/         reglas de autenticación y gestión de cuentas
+    servicios/         autenticación, cuentas, grupos y análisis de entregas
     api/               rutas, esquemas de entrada/salida y dependencias (sesión y roles)
     cli.py             comandos: migrar y crear-usuario
+  qmood_java_analyzer/ parser Java (tree-sitter) y motor QMOOD
   tests/               pruebas con PostgreSQL real
 ```
 
@@ -53,6 +54,15 @@ Comprobación: `http://localhost:8000/api/salud` debe responder `{"estado":"ok",
 | POST | `/api/usuarios` | administrador | Crea una cuenta `{nombre, correo, contrasena, rol, activo}` (`activo` opcional, por defecto `true`) |
 | PATCH | `/api/usuarios/{id}` | administrador | Cambia `nombre`, `correo`, `rol`, `activo` o `contrasena` |
 | DELETE | `/api/usuarios/{id}` | administrador | Elimina una cuenta sin información asociada (204) |
+| GET | `/api/grupos` | autenticado | Grupos del docente; el administrador ve todos |
+| POST | `/api/grupos` | docente | Crea un grupo `{nrc, periodo, asignatura}` (período `2026-A`) |
+| PATCH | `/api/grupos/{id}` | docente del grupo | Cambia `nrc`, `periodo` o `asignatura` |
+| DELETE | `/api/grupos/{id}` | docente del grupo | Elimina el grupo con sus estudiantes, entregas y análisis (204) |
+| GET | `/api/grupos/{id}/estudiantes` | docente del grupo o administrador | Estudiantes con el reporte QMOOD de su entrega más reciente |
+| DELETE | `/api/estudiantes/{id}` | docente del grupo | Elimina al estudiante con sus entregas (204) |
+| POST | `/api/grupos/{id}/entregas` | docente del grupo | Multipart `archivo` (`.java` ≤ 1 MB o `.zip` ≤ 10 MB) y `estudiante` (nombre): analiza y guarda (201) |
+| GET | `/api/entregas/{id}/archivos` | docente del grupo o administrador | Código fuente guardado de la entrega |
+| POST | `/api/analizar` | autenticado | Reporte QMOOD sin guardar (vista previa) |
 
 Las rutas protegidas requieren `Authorization: Bearer <token>`. Los errores responden
 `{"detail": "mensaje"}` con 401 (sin sesión o credenciales incorrectas), 403 (cuenta inactiva o rol
@@ -66,6 +76,11 @@ Reglas de acceso:
 - Una cuenta desactivada no puede ingresar y pierde la sesión que tuviera abierta.
 - El administrador no puede desactivarse, eliminarse ni quitarse su propio rol.
 - Una cuenta con información asociada (grupos, diagnósticos) no se elimina: se desactiva.
+- Un docente no ve ni modifica los grupos de otro (responde 404). El administrador consulta todos los
+  grupos, pero no los modifica.
+- El código entregado no se compila ni se ejecuta: solo se recorre su árbol sintáctico. Los ZIP se
+  leen en memoria con límites (300 archivos `.java`, 1 MB por archivo, 20 MB descomprimido) para que
+  un ZIP malicioso no agote la memoria.
 
 ## Pruebas
 

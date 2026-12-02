@@ -75,6 +75,8 @@ export function mapReportToDiagnosis({ studentId, fileName, report }) {
     nom: cls.metrics?.nom ?? 0,
     isAnemic: Boolean(cls.is_anemic),
     usesInstanceof: Boolean(cls.uses_instanceof),
+    filePath: cls.file_path,
+    instanceofLines: cls.instanceof_lines ?? [],
   }))
 
   const evidence = buildClassAstSummary(report.classes)

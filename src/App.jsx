@@ -1,22 +1,24 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import SessionExpiryBanner from './components/layout/SessionExpiryBanner'
 import TopNavbar from './components/layout/TopNavbar'
 import { ROLES } from './data/mockData'
 import { useAuth } from './hooks/useAuth'
 import { useDiagnosisStore } from './hooks/useDiagnosisStore'
+import { useHashRoute } from './hooks/useHashRoute'
 import AdminDashboard from './pages/AdminDashboard'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import TeacherDashboard from './pages/TeacherDashboard'
 
 export default function App() {
-  const store = useDiagnosisStore()
   const auth = useAuth()
-  const [view, setView] = useState('landing')
-  const [adminTab, setAdminTab] = useState(null)
-  const [selectedGroupId, setSelectedGroupId] = useState(store.groups[0]?.id)
+  const store = useDiagnosisStore(auth.user)
+  const { view, tab: adminTab, goTo } = useHashRoute()
+  const [chosenGroupId, setSelectedGroupId] = useState(null)
 
-  const activeGroup = store.groups.find((group) => group.id === selectedGroupId) ?? store.groups[0]
+  // Los grupos llegan del backend: si no se eligió uno (o ya no existe) se usa el primero.
+  const activeGroup = store.groups.find((group) => group.id === chosenGroupId) ?? store.groups[0]
+  const selectedGroupId = activeGroup?.id
   const breadcrumb =
     view === 'teacher'
       ? ['docente', `NRC-${activeGroup?.nrc ?? '…'}-${activeGroup?.subject?.split(' ')[0] ?? 'POO'}`]
@@ -26,37 +28,38 @@ export default function App() {
           ? ['acceso', 'login']
           : ['sistema', 'QMOOD / Java']
 
+  const homeView = auth.user?.role === ROLES.ADMIN ? 'admin' : 'teacher'
+
+  // Con sesión iniciada, la pantalla de ingreso y los paneles de otro rol llevan al panel propio.
+  // Mientras se verifica la sesión guardada no se redirige: así una pestaña nueva no pide ingresar otra vez.
+  useEffect(() => {
+    if (auth.isRestoring || !auth.user) return
+    const wrongPanel = (view === 'admin' || view === 'teacher') && view !== homeView
+    if (view === 'login' || wrongPanel) goTo(homeView, null, { replace: true })
+  }, [auth.isRestoring, auth.user, view, homeView, goTo])
+
   const navigate = useCallback(
     (nextView, tab) => {
-      const role = auth.user?.role
-      if (nextView === 'admin' && role !== ROLES.ADMIN) {
-        setView('login')
-        return
-      }
-      if (nextView === 'teacher' && role !== ROLES.TEACHER) {
-        setView('login')
-        return
-      }
-      if (tab) setAdminTab(tab)
-      setView(nextView)
+      // «login» o un panel sin sesión muestran el ingreso; con sesión, el efecto anterior redirige.
+      goTo(nextView, tab ?? null)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     },
-    [auth.user],
+    [goTo],
   )
 
   const handleLogin = async (email, password) => {
     const account = await auth.login(email, password)
     if (!account) return false
-    setAdminTab(null)
-    setView(account.role === ROLES.ADMIN ? 'admin' : 'teacher')
+    const target = account.role === ROLES.ADMIN ? 'admin' : 'teacher'
+    // Si se pidió el panel de este rol (p. ej. #/admin/cuentas) se respeta la pestaña.
+    goTo(target, view === target ? adminTab : null, { replace: true })
     window.scrollTo({ top: 0, behavior: 'smooth' })
     return true
   }
 
   const handleLogout = async () => {
     await auth.logout()
-    setAdminTab(null)
-    setView('landing')
+    goTo('landing', null, { replace: true })
   }
 
   const renderView = () => {
@@ -89,12 +92,18 @@ export default function App() {
         />
       )
     }
-    return <LandingPage onNavigate={navigate} />
+    return <LandingPage onNavigate={navigate} isAuthenticated={Boolean(auth.user)} onOpenPanel={() => navigate(homeView)} />
   }
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <TopNavbar user={auth.user} breadcrumb={breadcrumb} onNavigate={navigate} onLogout={handleLogout} />
+      <TopNavbar
+        user={auth.user}
+        breadcrumb={breadcrumb}
+        onNavigate={navigate}
+        onOpenPanel={() => navigate(homeView)}
+        onLogout={handleLogout}
+      />
       {auth.user && auth.isExpiringSoon ? (
         <SessionExpiryBanner expiresAt={auth.expiresAt} onRenew={auth.renew} />
       ) : null}
@@ -102,7 +111,7 @@ export default function App() {
       <footer className="border-t border-slate-300/80 bg-white/70 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-[11px] text-slate-500 sm:px-6 lg:px-8">
           <p>Prototipo académico · estimaciones pedagógicas, no calificaciones.</p>
-          <p className="font-mono">QMOOD L3/L12 · OQI · TDPI · Java AST · datos simulados en esta fase</p>
+          <p className="font-mono">QMOOD L3/L12 · OQI · TDPI · Java AST · PostgreSQL</p>
         </div>
       </footer>
     </div>

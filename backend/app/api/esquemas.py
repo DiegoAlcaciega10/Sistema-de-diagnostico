@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -55,3 +55,52 @@ class Sesion(BaseModel):
 class Salud(BaseModel):
     estado: Literal["ok", "degradado"]
     base_datos: bool
+
+
+PATRON_NRC = r"^[A-Za-z0-9]{1,10}$"
+PATRON_PERIODO = r"^[0-9]{4}-[A-Z0-9]{1,4}$"
+
+
+class NuevoGrupo(_Entrada):
+    nrc: str = Field(pattern=PATRON_NRC)
+    periodo: str = Field(pattern=PATRON_PERIODO)
+    asignatura: str = Field(min_length=1, max_length=150)
+
+
+class CambiosGrupo(_Entrada):
+    nrc: Optional[str] = Field(default=None, pattern=PATRON_NRC)
+    periodo: Optional[str] = Field(default=None, pattern=PATRON_PERIODO)
+    asignatura: Optional[str] = Field(default=None, min_length=1, max_length=150)
+
+
+class Grupo(BaseModel):
+    id: int
+    nrc: str
+    periodo: str
+    asignatura: str
+    docente_id: int
+    docente_nombre: str
+    total_estudiantes: int
+    creado_en: datetime
+
+
+class UltimoAnalisis(BaseModel):
+    id: int
+    entrega_id: int
+    nombre_archivo: str
+    analizado_en: datetime
+    reporte: dict[str, Any]
+
+
+class Estudiante(BaseModel):
+    id: int
+    grupo_id: int
+    nombre: str
+    correo: Optional[str]
+    ultimo_analisis: Optional[UltimoAnalisis]
+
+
+class ArchivoFuente(BaseModel):
+    ruta: str
+    contenido: str
+    lineas: int

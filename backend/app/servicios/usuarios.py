@@ -12,7 +12,8 @@ from app.servicios.errores import ErrorServicio
 ROLES = ("administrador", "docente")
 # Códigos de error de PostgreSQL (SQLSTATE).
 _VIOLACION_UNICA = "23505"
-_VIOLACION_CLAVE_FORANEA = "23503"
+# PostgreSQL informa ON DELETE RESTRICT como 23001 (restrict_violation) y NO ACTION como 23503.
+_VIOLACIONES_REFERENCIA = frozenset({"23503", "23001"})
 MENSAJE_CORREO_REPETIDO = "Ya existe una cuenta con ese correo."
 
 
@@ -75,7 +76,7 @@ def eliminar(conexion: Conexion, usuario_actual: Fila, usuario_id: int) -> None:
     try:
         eliminado = usuarios.eliminar(conexion, usuario_id)
     except Exception as exc:
-        if _sqlstate(exc) == _VIOLACION_CLAVE_FORANEA:
+        if _sqlstate(exc) in _VIOLACIONES_REFERENCIA:
             raise ErrorServicio(
                 409, "La cuenta tiene información asociada y no puede eliminarse. Desactívela."
             ) from exc

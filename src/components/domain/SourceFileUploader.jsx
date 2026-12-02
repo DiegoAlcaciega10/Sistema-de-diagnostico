@@ -26,40 +26,37 @@ export default function SourceFileUploader({ group, onComplete }) {
     validator.addFiles(event.dataTransfer.files)
   }
 
+  // Cada archivo se analiza y se guarda en el backend. Si uno falla (formato, tamaño, sin conexión),
+  // los demás continúan y el que falló queda en la lista con su motivo para corregirlo.
   const handleAnalyze = async () => {
     if (!validator.isReady || analyzing) return
     setApiError('')
     setCompleted(false)
     setAnalyzing(true)
     setActiveStep(0)
-    setProgress(15)
+    setProgress(5)
 
-    try {
-      const results = []
-      const total = validator.entries.length
-      for (let idx = 0; idx < total; idx += 1) {
-        const entry = validator.entries[idx]
-        setActiveStep(Math.min(idx + 1, PIPELINE_STEPS.length - 1))
-        const report = await analysisApi.analyzeFile(entry.file)
-        results.push({
-          studentName: entry.studentName,
-          fileName: entry.file.name,
-          report,
-        })
-        setProgress(Math.round(((idx + 1) / total) * 100))
+    const entries = validator.entries
+    const saved = []
+    const failures = []
+    for (let idx = 0; idx < entries.length; idx += 1) {
+      const entry = entries[idx]
+      setActiveStep(Math.min(idx + 1, PIPELINE_STEPS.length - 1))
+      try {
+        saved.push(await analysisApi.uploadDelivery(group.id, entry.file, entry.studentName.trim()))
+        validator.removeEntry(entry.id)
+      } catch (error) {
+        const message = error?.message ?? 'No se pudo analizar el archivo.'
+        failures.push(message.includes(entry.file.name) ? message : `${entry.file.name}: ${message}`)
       }
-
-      setActiveStep(PIPELINE_STEPS.length - 1)
-      setCompleted(true)
-      onComplete(results)
-      validator.reset()
-    } catch (error) {
-      setApiError(error?.message ?? 'No se pudo analizar el archivo en el backend.')
-      setProgress(0)
-      setActiveStep(-1)
-    } finally {
-      setAnalyzing(false)
+      setProgress(Math.round(((idx + 1) / entries.length) * 100))
     }
+
+    setAnalyzing(false)
+    setActiveStep(failures.length === 0 ? PIPELINE_STEPS.length - 1 : -1)
+    setCompleted(failures.length === 0)
+    if (failures.length > 0) setApiError(failures.join('\n'))
+    if (saved.length > 0) onComplete(saved)
   }
 
   return (
@@ -77,8 +74,9 @@ export default function SourceFileUploader({ group, onComplete }) {
         Se aceptan archivos <code className="font-mono">.java</code> y proyectos <code className="font-mono">.zip</code>.
         El analizador <code className="font-mono">tree-sitter-java</code> ignora <code className="font-mono">/target</code>,{' '}
         <code className="font-mono">/build</code>, <code className="font-mono">/bin</code>,{' '}
-        <code className="font-mono">.git</code> y pruebas <code className="font-mono">*Test.java</code>. Los resultados se
-        calculan en tiempo real sin guardarse en base de datos por ahora.
+        <code className="font-mono">.git</code> y pruebas <code className="font-mono">*Test.java</code>. Cada entrega y su
+        resultado QMOOD se guardan en la base de datos del sistema; el código no se compila ni se ejecuta.
+        Límites: 1 MB por archivo <code className="font-mono">.java</code> y 10 MB por <code className="font-mono">.zip</code>.
       </MethodologicalBanner>
 
       <div
@@ -185,7 +183,10 @@ export default function SourceFileUploader({ group, onComplete }) {
           title="Progreso del análisis"
         />
         {apiError ? (
-          <div className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800" role="alert">
+          <div
+            className="mt-3 whitespace-pre-line rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
+            role="alert"
+          >
             {apiError}
           </div>
         ) : null}

@@ -42,6 +42,11 @@ const FIELD_HINTS = {
   contrasena: 'contraseña (mínimo 10 caracteres)',
   rol: 'rol',
   activo: 'estado',
+  nrc: 'NRC (solo letras y números, hasta 10)',
+  periodo: 'período (formato 2026-A)',
+  asignatura: 'asignatura',
+  estudiante: 'nombre del estudiante',
+  archivo: 'archivo .java o .zip',
 }
 
 // FastAPI responde 422 con una lista de errores por campo; se resume en un mensaje en español.
@@ -61,14 +66,16 @@ async function request(path, { method = 'GET', body } = {}) {
   const headers = {}
   const token = sessionToken.read()
   if (token) headers.Authorization = `Bearer ${token}`
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // Con FormData (archivos) el navegador pone el Content-Type multipart con su delimitador.
+  const isForm = body instanceof FormData
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
 
   let response
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isForm ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, 'No se pudo conectar con el servidor. Verifique que el backend esté en ejecución.')
@@ -100,34 +107,23 @@ export const usersApi = {
   remove: (id) => request(`/api/usuarios/${id}`, { method: 'DELETE' }),
 }
 
+export const groupsApi = {
+  list: () => request('/api/grupos'),
+  create: (group) => request('/api/grupos', { method: 'POST', body: group }),
+  update: (id, changes) => request(`/api/grupos/${id}`, { method: 'PATCH', body: changes }),
+  remove: (id) => request(`/api/grupos/${id}`, { method: 'DELETE' }),
+  students: (id) => request(`/api/grupos/${id}/estudiantes`),
+  removeStudent: (studentId) => request(`/api/estudiantes/${studentId}`, { method: 'DELETE' }),
+}
+
 export const analysisApi = {
-  analyzeFile: async (file) => {
-    const formData = new FormData()
-    formData.append('archivo', file)
-
-    const headers = {}
-    const token = sessionToken.read()
-    if (token) headers.Authorization = `Bearer ${token}`
-
-    let response
-    try {
-      response = await fetch(`${API_URL}/api/analizar`, {
-        method: 'POST',
-        headers,
-        body: formData,
-      })
-    } catch {
-      throw new ApiError(0, 'No se pudo conectar con el servidor. Verifique que el backend esté en ejecución.')
-    }
-
-    const data = await response.json().catch(() => null)
-    if (!response.ok) {
-      if (response.status === 401) {
-        sessionToken.clear()
-        window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
-      }
-      throw new ApiError(response.status, errorMessage(response.status, data))
-    }
-    return data
+  // Analiza la entrega con QMOOD y la guarda en PostgreSQL para el estudiante (se crea si no existe).
+  uploadDelivery: (groupId, file, studentName) => {
+    const form = new FormData()
+    form.append('archivo', file)
+    form.append('estudiante', studentName)
+    return request(`/api/grupos/${groupId}/entregas`, { method: 'POST', body: form })
   },
+  // Código fuente guardado de una entrega, para revisar las evidencias.
+  deliveryFiles: (deliveryId) => request(`/api/entregas/${deliveryId}/archivos`),
 }

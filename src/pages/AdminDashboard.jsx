@@ -4,6 +4,7 @@ import CriteriaPanel from '../components/admin/CriteriaPanel'
 import PromptsPanel from '../components/admin/PromptsPanel'
 import ServicesPanel from '../components/admin/ServicesPanel'
 import DiagnosisWorkspace from '../components/domain/DiagnosisWorkspace'
+import WorkspaceStatus from '../components/domain/WorkspaceStatus'
 import PageHeader from '../components/layout/PageHeader'
 import RepoTabsHeader from '../components/layout/RepoTabsHeader'
 import { useAccounts } from '../hooks/useAccounts'
@@ -11,7 +12,7 @@ import { useAccounts } from '../hooks/useAccounts'
 export default function AdminDashboard({ store, currentUser, initialTab, selectedGroupId, onSelectGroup }) {
   const [activeTab, setActiveTab] = useState(initialTab ?? 'cuentas')
   const [selectedStudent, setSelectedStudent] = useState(null)
-  // Las cuentas vienen del backend; store.users (simulado) se conserva para los grupos de ejemplo.
+  // Cuentas, grupos y diagnósticos vienen del backend; el administrador ve todos los grupos.
   const accounts = useAccounts()
 
   const tabs = [
@@ -23,6 +24,8 @@ export default function AdminDashboard({ store, currentUser, initialTab, selecte
   ]
 
   const supervision = (
+    <>
+    <WorkspaceStatus status={store.status} error={store.loadError} onRetry={store.reload} />
     <DiagnosisWorkspace
       groups={store.groups}
       students={store.students}
@@ -36,6 +39,7 @@ export default function AdminDashboard({ store, currentUser, initialTab, selecte
       onSelectStudent={setSelectedStudent}
       onClearStudent={() => setSelectedStudent(null)}
     />
+    </>
   )
 
   const panels = {

@@ -1,7 +1,7 @@
 import { ROLES } from '../../data/mockData'
 import Icon from '../ui/Icon'
 
-export default function TopNavbar({ user, breadcrumb = [], onNavigate, onLogout }) {
+export default function TopNavbar({ user, breadcrumb = [], onNavigate, onOpenPanel, onLogout }) {
   const roleLabel = user?.role === ROLES.ADMIN ? 'Administrador' : 'Docente'
 
   return (
@@ -39,6 +39,14 @@ export default function TopNavbar({ user, breadcrumb = [], onNavigate, onLogout 
                 {roleLabel}
               </span>
               <span className="hidden max-w-40 truncate text-xs text-slate-300 lg:inline">{user.name}</span>
+              <button
+                type="button"
+                onClick={onOpenPanel}
+                className="inline-flex items-center gap-1.5 rounded-md bg-brand px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-deep"
+              >
+                <Icon name="chart" className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Mi panel</span>
+              </button>
               <button
                 type="button"
                 onClick={onLogout}

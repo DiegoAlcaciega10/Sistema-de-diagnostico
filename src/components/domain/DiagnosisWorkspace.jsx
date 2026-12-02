@@ -76,7 +76,7 @@ export default function DiagnosisWorkspace({
               <GroupCard
                 key={group.id}
                 group={group}
-                studentCount={studentsByGroup[group.id]?.length ?? 0}
+                studentCount={studentsByGroup[group.id]?.length ?? group.studentCount ?? 0}
                 teacherName={teacherName(group.teacherId)}
                 editable={!readOnly}
                 selected={group.id === selectedGroupId}
@@ -128,10 +128,10 @@ export default function DiagnosisWorkspace({
                     {tab.id === 'carga' ? (
                       <SourceFileUploader
                         group={activeGroup}
-                        onComplete={(entries) => {
-                          const result = onAddUploads?.(entries, activeGroup.id)
+                        onComplete={(savedStudents) => {
+                          const result = onAddUploads?.(savedStudents)
                           const firstStudent = result?.newStudents?.[0]
-                          if (firstStudent && entries.length === 1) {
+                          if (firstStudent && savedStudents.length === 1) {
                             onSelectStudent(firstStudent)
                             setActiveTab('diagnostico')
                           } else {

@@ -4,7 +4,7 @@ import GhBox from '../components/ui/GhBox'
 import Icon from '../components/ui/Icon'
 import { PILLARS, PIPELINE_STEPS } from '../data/mockData'
 
-export default function LandingPage({ onNavigate }) {
+export default function LandingPage({ onNavigate, isAuthenticated = false, onOpenPanel }) {
   return (
     <main>
       <section className="border-b border-slate-300 bg-white">
@@ -24,10 +24,18 @@ export default function LandingPage({ onNavigate }) {
               pensamiento computacional, sin convertir la estimación en una calificación.
             </p>
             <div className="mt-7 flex flex-wrap gap-2">
-              <Button icon="chevronRight" iconPosition="right" onClick={() => onNavigate('login')}>
-                Acceder al sistema
+              <Button
+                icon="chevronRight"
+                iconPosition="right"
+                onClick={() => (isAuthenticated ? onOpenPanel() : onNavigate('login'))}
+              >
+                {isAuthenticated ? 'Ir a mi panel' : 'Acceder al sistema'}
               </Button>
-              <Button variant="secondary" icon="file" onClick={() => onNavigate('login')}>
+              <Button
+                variant="secondary"
+                icon="file"
+                onClick={() => (isAuthenticated ? onOpenPanel() : onNavigate('login'))}
+              >
                 Explorar la demo
               </Button>
             </div>

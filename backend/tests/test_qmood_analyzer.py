@@ -5,12 +5,13 @@ from __future__ import annotations
 import io
 import zipfile
 
+import pytest
 from fastapi.testclient import TestClient
 
-from app.config import Configuracion
-from app.main import crear_app
-from qmood_java_analyzer import JavaParser, QmoodEngine
+from qmood_java_analyzer import ArchivoRechazado, JavaParser, QmoodEngine
+from qmood_java_analyzer.java_parser import MAX_BYTES_POR_ARCHIVO
 from qmood_java_analyzer.main import AUTO_JAVA, MOTOR_JAVA, VEHICULO_JAVA
+from tests.conftest import iniciar
 
 
 def test_vehiculos_metricas_exactas() -> None:
@@ -100,19 +101,28 @@ def test_zip_ignora_directorios_y_tests_y_soporta_latin1() -> None:
     assert [c.name for c in bundle.classes] == ["Main"]
 
 
-def test_endpoint_analizar_java() -> None:
-    config = Configuracion(
-        url_base_datos="postgresql://invalida",
-        secreto_jwt="secreto-pruebas-1234567890-123456",
-    )
-    app = crear_app(config)
-    client = TestClient(app)
+def test_zip_rechaza_archivos_demasiado_grandes() -> None:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        # 2 MB de espacios se comprimen a unos pocos KB: es el patrón de una «bomba ZIP».
+        zf.writestr("src/Grande.java", " " * (MAX_BYTES_POR_ARCHIVO + 10))
+    with pytest.raises(ArchivoRechazado):
+        JavaParser().parse_zip_bytes(buf.getvalue())
 
-    response = client.post(
-        "/api/analizar",
-        files={"archivo": ("Motor.java", MOTOR_JAVA.encode("utf-8"), "text/plain")},
-    )
-    assert response.status_code == 200
+
+def test_zip_invalido() -> None:
+    with pytest.raises(ArchivoRechazado):
+        JavaParser().parse_zip_bytes(b"esto no es un zip")
+
+
+def test_endpoint_analizar_requiere_sesion(cliente: TestClient, crear_cuenta) -> None:  # type: ignore[no-untyped-def]
+    archivo = {"archivo": ("Motor.java", MOTOR_JAVA.encode("utf-8"), "text/plain")}
+    assert cliente.post("/api/analizar", files=archivo).status_code == 401
+
+    crear_cuenta("docente@espe.edu.ec")
+    cabeceras = iniciar(cliente, "docente@espe.edu.ec")
+    response = cliente.post("/api/analizar", headers=cabeceras, files=archivo)
+    assert response.status_code == 200, response.text
     data = response.json()
     assert data["l3"]["dsc"] == 1
     assert data["classes"][0]["name"] == "Motor"

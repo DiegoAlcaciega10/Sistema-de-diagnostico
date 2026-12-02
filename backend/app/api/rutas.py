@@ -1,15 +1,29 @@
-"""Rutas de la API: salud, autenticación y gestión de cuentas."""
+"""Rutas de la API: salud, autenticación, cuentas, grupos, estudiantes y análisis QMOOD de entregas Java."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, File, HTTPException, Response, UploadFile, status
+from typing import Annotated, Any
+
+from fastapi import APIRouter, File, Form, Response, UploadFile, status
 from fastapi.responses import JSONResponse
 
 from app.api.dependencias import AdministradorDep, ConexionDep, ConfigDep, UsuarioActualDep
-from app.api.esquemas import CambiosUsuario, InicioSesion, NuevoUsuario, Salud, Sesion, Usuario
+from app.api.esquemas import (
+    ArchivoFuente,
+    CambiosGrupo,
+    CambiosUsuario,
+    Estudiante,
+    Grupo,
+    InicioSesion,
+    NuevoGrupo,
+    NuevoUsuario,
+    Salud,
+    Sesion,
+    Usuario,
+)
 from app.db import Fila
-from app.servicios import autenticacion, usuarios
-from qmood_java_analyzer import JavaParser, ProjectReport, QmoodEngine
+from app.servicios import analisis, autenticacion, grupos, usuarios
+from app.servicios.errores import ErrorServicio
 
 router = APIRouter(prefix="/api")
 
@@ -83,33 +97,87 @@ def eliminar_usuario(usuario_id: int, administrador: AdministradorDep, conexion:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/analizar", response_model=ProjectReport, tags=["análisis"])
-async def analizar_codigo_java(archivo: UploadFile = File(...)) -> ProjectReport:
-    """Analiza un archivo .java o proyecto .zip en memoria y devuelve el reporte QMOOD."""
-    nombre = archivo.filename or "proyecto.java"
-    contenido = await archivo.read()
-    if not contenido:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="El archivo enviado está vacío.",
-        )
+# --- Grupos y estudiantes --------------------------------------------------------------------
 
-    parser = JavaParser()
-    lower = nombre.lower()
-    if lower.endswith(".zip"):
-        try:
-            bundle = parser.parse_zip_bytes(contenido, source_name=nombre)
-        except Exception as exc:  # noqa: BLE001
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"No se pudo leer el archivo ZIP: {exc}",
-            ) from exc
-    elif lower.endswith(".java"):
-        bundle = parser.parse_in_memory([(nombre, contenido)], source_name=nombre)
-    else:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Formato no soportado. Sube un archivo .java o .zip.",
-        )
 
-    return QmoodEngine().compute(bundle)
+@router.get("/grupos", response_model=list[Grupo], tags=["grupos"])
+def listar_grupos(usuario: UsuarioActualDep, conexion: ConexionDep) -> list[Fila]:
+    """El docente ve sus grupos; el administrador, todos (supervisión)."""
+    return grupos.listar(conexion, usuario)
+
+
+@router.post("/grupos", response_model=Grupo, status_code=status.HTTP_201_CREATED, tags=["grupos"])
+def crear_grupo(entrada: NuevoGrupo, usuario: UsuarioActualDep, conexion: ConexionDep) -> Fila:
+    return grupos.crear(conexion, usuario, entrada.nrc, entrada.periodo, entrada.asignatura)
+
+
+@router.patch("/grupos/{grupo_id}", response_model=Grupo, tags=["grupos"])
+def actualizar_grupo(
+    grupo_id: int, entrada: CambiosGrupo, usuario: UsuarioActualDep, conexion: ConexionDep
+) -> Fila:
+    return grupos.actualizar(conexion, usuario, grupo_id, entrada.model_dump(exclude_none=True))
+
+
+@router.delete("/grupos/{grupo_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["grupos"])
+def eliminar_grupo(grupo_id: int, usuario: UsuarioActualDep, conexion: ConexionDep) -> Response:
+    """Elimina el grupo con sus estudiantes, entregas y análisis."""
+    grupos.eliminar(conexion, usuario, grupo_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/grupos/{grupo_id}/estudiantes", response_model=list[Estudiante], tags=["grupos"])
+def listar_estudiantes(grupo_id: int, usuario: UsuarioActualDep, conexion: ConexionDep) -> list[dict[str, Any]]:
+    """Estudiantes del grupo con el reporte QMOOD de su entrega más reciente."""
+    return grupos.estudiantes(conexion, usuario, grupo_id)
+
+
+@router.delete("/estudiantes/{estudiante_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["grupos"])
+def eliminar_estudiante(estudiante_id: int, usuario: UsuarioActualDep, conexion: ConexionDep) -> Response:
+    grupos.eliminar_estudiante(conexion, usuario, estudiante_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Análisis QMOOD de entregas Java ---------------------------------------------------------
+
+
+def _leer_carga(archivo: UploadFile) -> tuple[str, bytes]:
+    """Lee el archivo subido sin pasar del límite de su tipo (.java 1 MB, .zip 10 MB)."""
+    nombre = (archivo.filename or "").strip()
+    if not nombre:
+        raise ErrorServicio(422, "El archivo no tiene nombre.")
+    limite = analisis.limite_de_bytes(nombre)  # valida la extensión
+    contenido = archivo.file.read(limite + 1)
+    return nombre, contenido
+
+
+@router.post(
+    "/grupos/{grupo_id}/entregas", response_model=Estudiante, status_code=status.HTTP_201_CREATED, tags=["análisis"]
+)
+def subir_entrega(
+    grupo_id: int,
+    usuario: UsuarioActualDep,
+    conexion: ConexionDep,
+    archivo: Annotated[UploadFile, File(description="Archivo .java o proyecto .zip")],
+    estudiante: Annotated[str, Form(min_length=1, max_length=150, description="Nombre completo del estudiante")],
+) -> dict[str, Any]:
+    """Analiza la entrega con QMOOD y la guarda en PostgreSQL para el estudiante indicado.
+
+    Si el estudiante no existe en el grupo se crea. El código no se compila ni se ejecuta.
+    """
+    nombre, contenido = _leer_carga(archivo)
+    return analisis.analizar_y_guardar(conexion, usuario, grupo_id, estudiante, nombre, contenido)
+
+
+@router.get("/entregas/{entrega_id}/archivos", response_model=list[ArchivoFuente], tags=["análisis"])
+def archivos_de_entrega(entrega_id: int, usuario: UsuarioActualDep, conexion: ConexionDep) -> list[Fila]:
+    """Código fuente de la entrega, para revisar las evidencias del análisis."""
+    return analisis.archivos_de_entrega(conexion, usuario, entrega_id)
+
+
+@router.post("/analizar", tags=["análisis"])
+def analizar_sin_guardar(
+    _: UsuarioActualDep, archivo: Annotated[UploadFile, File(description="Archivo .java o proyecto .zip")]
+) -> dict[str, Any]:
+    """Devuelve el reporte QMOOD de un archivo sin guardarlo (vista previa). Requiere sesión."""
+    nombre, contenido = _leer_carga(archivo)
+    return analisis.analizar(nombre, contenido).reporte

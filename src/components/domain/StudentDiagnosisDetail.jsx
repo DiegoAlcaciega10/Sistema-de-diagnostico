@@ -9,6 +9,7 @@ import StatusBadge from '../ui/StatusBadge'
 import AiSuggestionsCard from './AiSuggestionsCard'
 import ClassMetricsTable from './ClassMetricsTable'
 import ComputationalThinkingCard from './ComputationalThinkingCard'
+import DeliveredSourceCard from './DeliveredSourceCard'
 import PillarCard from './PillarCard'
 
 export default function StudentDiagnosisDetail({ student, group, diagnosis, readOnly = false, onBack }) {
@@ -97,6 +98,8 @@ export default function StudentDiagnosisDetail({ student, group, diagnosis, read
       </GhBox>
 
       <ClassMetricsTable classes={qmood.classes} />
+
+      <DeliveredSourceCard deliveryId={diagnosis.deliveryId} classes={qmood.classes} />
 
       <div className="grid gap-4 xl:grid-cols-2">
         {diagnosis.pillars.map((pillar) => (

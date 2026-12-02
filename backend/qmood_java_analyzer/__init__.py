@@ -5,7 +5,7 @@ Implementa las métricas de Bansiya & Davis (2002) y SQMetrics (Sofronas et al.,
 
 from __future__ import annotations
 
-from .java_parser import JavaParser
+from .java_parser import ArchivoRechazado, JavaParser
 from .qmood_engine import QmoodEngine
 from .schemas import (
     CTDimension,
@@ -20,6 +20,7 @@ from .schemas import (
 )
 
 __all__ = [
+    "ArchivoRechazado",
     "CTDimension",
     "ClassExtraction",
     "ClassMetrics",

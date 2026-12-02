@@ -1,112 +1,171 @@
-import { useCallback, useMemo, useState } from 'react'
-import { mapReportToDiagnosis } from '../services/qmoodMapper'
-import {
-  createDiagnosisFromUpload,
-  initialDiagnoses,
-  initialGroups,
-  initialServices,
-  initialStudents,
-  initialUsers,
-  pillarCriteria,
-  aiPrompts,
-} from '../data/mockData'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { aiPrompts, initialServices, pillarCriteria } from '../data/mockData'
+import { groupsApi } from '../services/apiClient'
+import { toApiGroup, toUiDiagnosis, toUiGroup, toUiStudent } from '../services/groupMapper'
 
-const createId = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+const EMPTY = { userId: null, groups: [], students: [], diagnoses: [], error: '' }
 
-export function useDiagnosisStore() {
-  const [users, setUsers] = useState(initialUsers)
-  const [groups, setGroups] = useState(initialGroups)
-  const [students, setStudents] = useState(initialStudents)
-  const [diagnoses, setDiagnoses] = useState(initialDiagnoses)
-  const services = initialServices
-  const criteria = pillarCriteria
-  const prompts = aiPrompts
+// Grupos con sus estudiantes y el diagnóstico de la entrega más reciente de cada uno.
+async function fetchWorkspace() {
+  const apiGroups = await groupsApi.list()
+  const perGroup = await Promise.all(apiGroups.map((group) => groupsApi.students(group.id)))
+  const apiStudents = perGroup.flat()
+  return {
+    groups: apiGroups.map(toUiGroup),
+    students: apiStudents.map(toUiStudent),
+    diagnoses: apiStudents.map(toUiDiagnosis).filter(Boolean),
+  }
+}
 
-  const addUser = useCallback((user) => {
-    setUsers((current) => [...current, { ...user, id: createId('u') }])
-  }, [])
+/**
+ * Datos de trabajo guardados en PostgreSQL: grupos NRC, estudiantes y diagnósticos QMOOD.
+ * Se cargan al iniciar sesión, así que se ven igual en cualquier pestaña o tras recargar.
+ * Los paneles de configuración del administrador (servicios, criterios, prompts) siguen siendo
+ * contenido de referencia del prototipo.
+ */
+export function useDiagnosisStore(user) {
+  const userId = user?.id ?? null
+  const [data, setData] = useState(EMPTY)
 
-  const updateUser = useCallback((id, changes) => {
-    setUsers((current) => current.map((user) => (user.id === id ? { ...user, ...changes } : user)))
-  }, [])
-
-  const deleteUser = useCallback((id) => {
-    setUsers((current) => current.filter((user) => user.id !== id))
-  }, [])
-
-  const addGroup = useCallback((group) => {
-    setGroups((current) => [...current, { ...group, id: createId('g') }])
-  }, [])
-
-  const updateGroup = useCallback((id, changes) => {
-    setGroups((current) => current.map((group) => (group.id === id ? { ...group, ...changes } : group)))
-  }, [])
-
-  const deleteGroup = useCallback(
-    (id) => {
-      const removedStudentIds = students.filter((student) => student.groupId === id).map((student) => student.id)
-      setGroups((current) => current.filter((group) => group.id !== id))
-      setStudents((current) => current.filter((student) => student.groupId !== id))
-      setDiagnoses((current) => current.filter((diagnosis) => !removedStudentIds.includes(diagnosis.studentId)))
-    },
-    [students],
+  const load = useCallback(
+    (forUserId) =>
+      fetchWorkspace()
+        .then((workspace) => setData({ userId: forUserId, ...workspace, error: '' }))
+        .catch((caught) => setData({ ...EMPTY, userId: forUserId, error: caught.message })),
+    [],
   )
 
-  const addUploadedDiagnoses = useCallback((entries, groupId, teacherId) => {
-    const newStudents = []
-    const newDiagnoses = []
-
-    entries.forEach(({ studentName, fileName, report }) => {
-      const studentId = createId('s')
-      newStudents.push({
-        id: studentId,
-        name: studentName.trim(),
-        email: `${studentId}@estudiante.edu`,
-        groupId,
-        teacherId,
+  // Carga al iniciar sesión o cambiar de cuenta; el estado se actualiza cuando llega la respuesta.
+  useEffect(() => {
+    if (userId === null) return undefined
+    let cancelled = false
+    fetchWorkspace()
+      .then((workspace) => {
+        if (!cancelled) setData({ userId, ...workspace, error: '' })
       })
-      newDiagnoses.push(
-        report
-          ? mapReportToDiagnosis({ studentId, fileName, report })
-          : createDiagnosisFromUpload({ studentId, fileName }),
-      )
-    })
+      .catch((caught) => {
+        if (!cancelled) setData({ ...EMPTY, userId, error: caught.message })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [userId])
 
-    setStudents((current) => [...current, ...newStudents])
-    setDiagnoses((current) => [...current, ...newDiagnoses])
+  // Los datos de otra cuenta (o de antes de cerrar sesión) no se muestran.
+  const current = data.userId === userId && userId !== null ? data : EMPTY
+  const status = userId === null ? 'idle' : data.userId === userId ? (data.error ? 'error' : 'ready') : 'loading'
+  const reload = useCallback(() => (userId === null ? Promise.resolve() : load(userId)), [load, userId])
+
+  // Cada operación devuelve { ok, message, value } para que la vista muestre el resultado.
+  const run = useCallback(async (action, apply) => {
+    try {
+      const value = await action()
+      setData((previous) => apply(previous, value))
+      return { ok: true, message: '', value }
+    } catch (caught) {
+      return { ok: false, message: caught.message }
+    }
+  }, [])
+
+  const addGroup = useCallback(
+    (form) =>
+      run(
+        () => groupsApi.create(toApiGroup(form)).then(toUiGroup),
+        (previous, group) => ({ ...previous, groups: [...previous.groups, group] }),
+      ),
+    [run],
+  )
+
+  const updateGroup = useCallback(
+    (id, form) =>
+      run(
+        () => groupsApi.update(id, toApiGroup(form)).then(toUiGroup),
+        (previous, group) => ({
+          ...previous,
+          groups: previous.groups.map((item) => (item.id === id ? group : item)),
+        }),
+      ),
+    [run],
+  )
+
+  const deleteGroup = useCallback(
+    (id) =>
+      run(
+        () => groupsApi.remove(id),
+        (previous) => {
+          const removed = new Set(previous.students.filter((s) => s.groupId === id).map((s) => s.id))
+          return {
+            ...previous,
+            groups: previous.groups.filter((group) => group.id !== id),
+            students: previous.students.filter((student) => !removed.has(student.id)),
+            diagnoses: previous.diagnoses.filter((diagnosis) => !removed.has(diagnosis.studentId)),
+          }
+        },
+      ),
+    [run],
+  )
+
+  // Incorpora los estudiantes devueltos por POST /api/grupos/{id}/entregas (ya guardados en la base).
+  const addUploadedDiagnoses = useCallback((apiStudents) => {
+    const newStudents = apiStudents.map(toUiStudent)
+    const newDiagnoses = apiStudents.map(toUiDiagnosis).filter(Boolean)
+    const ids = new Set(newStudents.map((student) => student.id))
+    setData((previous) => {
+      const students = [...previous.students.filter((s) => !ids.has(s.id)), ...newStudents]
+      const groups = previous.groups.map((group) => ({
+        ...group,
+        studentCount: students.filter((student) => student.groupId === group.id).length,
+      }))
+      return {
+        ...previous,
+        groups,
+        students,
+        diagnoses: [...previous.diagnoses.filter((d) => !ids.has(d.studentId)), ...newDiagnoses],
+      }
+    })
     return { newStudents, newDiagnoses }
   }, [])
 
-  const studentsByGroup = useMemo(() => {
-    return groups.reduce((accumulator, group) => {
-      accumulator[group.id] = students.filter((student) => student.groupId === group.id)
-      return accumulator
-    }, {})
-  }, [groups, students])
+  const studentsByGroup = useMemo(
+    () =>
+      current.groups.reduce((accumulator, group) => {
+        accumulator[group.id] = current.students.filter((student) => student.groupId === group.id)
+        return accumulator
+      }, {}),
+    [current.groups, current.students],
+  )
 
-  const diagnosesByStudent = useMemo(() => {
-    return diagnoses.reduce((accumulator, diagnosis) => {
-      accumulator[diagnosis.studentId] = diagnosis
-      return accumulator
-    }, {})
-  }, [diagnoses])
+  const diagnosesByStudent = useMemo(
+    () =>
+      current.diagnoses.reduce((accumulator, diagnosis) => {
+        accumulator[diagnosis.studentId] = diagnosis
+        return accumulator
+      }, {}),
+    [current.diagnoses],
+  )
+
+  // Docentes de los grupos visibles, para mostrar el responsable de cada grupo.
+  const users = useMemo(() => {
+    const byId = new Map(current.groups.map((group) => [group.teacherId, { id: group.teacherId, name: group.teacherName }]))
+    return [...byId.values()]
+  }, [current.groups])
 
   return {
+    status,
+    loadError: current.error,
+    reload,
     users,
-    addUser,
-    updateUser,
-    deleteUser,
-    groups,
+    groups: current.groups,
     addGroup,
     updateGroup,
     deleteGroup,
-    students,
+    students: current.students,
     studentsByGroup,
-    diagnoses,
+    diagnoses: current.diagnoses,
     diagnosesByStudent,
     addUploadedDiagnoses,
-    services,
-    criteria,
-    prompts,
+    services: initialServices,
+    criteria: pillarCriteria,
+    prompts: aiPrompts,
   }
 }

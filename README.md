@@ -13,9 +13,10 @@ Sistema web académico que transforma entregas de código **Java** (`.java` o pr
 - **Autenticación real y guardas de rol:** login contra la API con validación del estado de cuenta (bloqueo de cuentas inactivas), aislamiento de vistas `Administrador` vs. `Docente`, cierre de sesión, renovación y sincronización entre pestañas.
 
 ### 2. Panel Docente (`HU-08` a `HU-14`)
-- **Gestión de Grupos NRC (en memoria):** creación, edición y eliminación por NRC, asignatura y período académico.
+- **Gestión de Grupos NRC (PostgreSQL):** creación, edición y eliminación por NRC, asignatura y período académico. Cada docente ve y modifica solo sus grupos; el administrador los consulta todos.
 - **Carga masiva de entregas Java:** selector múltiple y *drag & drop* que acepta `.java` y proyectos `.zip`, rechazando otros formatos, y asocia cada archivo a un estudiante.
-- **Análisis real contra el backend:** cada archivo se envía a `POST /api/analizar`; el backend parsea el AST con `tree-sitter-java` y calcula el reporte QMOOD.
+- **Análisis real y guardado:** cada archivo se envía a `POST /api/grupos/{id}/entregas`; el backend parsea el AST con `tree-sitter-java`, calcula el reporte QMOOD y guarda la entrega, su código y el resultado en PostgreSQL. Los diagnósticos se ven igual al recargar o en otra pestaña.
+- **Límites de carga:** 1 MB por `.java`, 10 MB por `.zip`, hasta 300 archivos `.java` y 20 MB de código descomprimido por ZIP.
 - **Resumen del grupo:** gráficos SVG de índices OQI/TDPI promedio, perfil L1, dominio promedio por pilar, distribución de niveles y tabla de resultados con filtros.
 - **Diagnóstico individual detallado:**
   - **11 métricas L3** (`DSC`, `DAM`, `DCC`, `CAM`, `MOA`, `MFA`, `NOP`, `CIS`, `NOM`, `NOH`, `ANA`), su versión normalizada y **6 atributos L1** calculados con la matriz L12 de Bansiya & Davis.
@@ -44,14 +45,14 @@ Sistema web académico que transforma entregas de código **Java** (`.java` o pr
 | **Calidad** | ESLint 10 (configuración plana con `react-hooks` y `react-refresh`) |
 | **Pruebas backend** | `pytest` (incluye pruebas del analizador QMOOD) |
 
-Sin router externo ni gestor de estado global. La navegación se controla en `src/App.jsx`; la sesión se guarda en `localStorage` y se valida contra `/api/auth/sesion`.
+Sin router externo ni gestor de estado global. La pantalla actual se guarda en la URL (`#/docente`, `#/admin/cuentas`) mediante `useHashRoute`, así que una recarga o una pestaña nueva conserva la pantalla; la sesión se guarda en `localStorage`, se comparte entre pestañas y se valida contra `/api/auth/sesion`.
 
 ```text
 mi-app/
   src/                 frontend React
     components/        ui, layout, charts, domain, admin
-    hooks/             useAuth, useDiagnosisStore, useAccounts, useSourceFileValidator
-    services/          apiClient, qmoodMapper, userMapper
+    hooks/             useAuth, useHashRoute, useDiagnosisStore, useAccounts, useSourceFileValidator
+    services/          apiClient, qmoodMapper, groupMapper, userMapper
     data/              mockData, qmood (catálogo L3/L1)
   backend/             API FastAPI, PostgreSQL y analizador Java
     app/               rutas, servicios, repositorios, SQL
