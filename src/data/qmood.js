@@ -141,10 +141,10 @@ export const QMOOD_L1 = [
 ]
 
 export const PILLAR_METRICS = {
-  abstraction: ['cam', 'moa', 'dsc', 'ana'],
-  encapsulation: ['dam', 'dcc', 'mfa', 'cis'],
-  inheritance: ['dsc', 'noh', 'ana', 'mfa'],
-  polymorphism: ['nop', 'mfa', 'cam', 'nom'],
+  abstraction: ['ana', 'cam'],
+  encapsulation: ['dam'],
+  inheritance: ['mfa', 'noh'],
+  polymorphism: ['nop'],
 }
 
 export const PILLAR_L1 = {

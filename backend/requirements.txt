@@ -1,5 +1,6 @@
 # fastapi[standard] incluye uvicorn (servidor) y httpx (cliente de pruebas).
 fastapi[standard]
+httpx>=0.27
 psycopg[binary]
 PyJWT
 tree-sitter>=0.23

@@ -1,10 +1,11 @@
 import Icon from './Icon'
 
 const variants = {
-  primary: 'bg-brand text-white border border-brand hover:bg-brand-deep disabled:bg-brand/40 disabled:border-brand/40',
-  secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50',
+  primary:
+    'bg-brand text-white border border-brand shadow-sm hover:bg-brand-deep disabled:bg-brand/40 disabled:border-brand/40 disabled:shadow-none',
+  secondary: 'bg-white text-slate-700 border border-border hover:bg-slate-50 hover:border-slate-300',
   ghost: 'bg-transparent text-slate-600 border border-transparent hover:bg-slate-100 hover:text-slate-900',
-  danger: 'bg-rose-600 text-white border border-rose-600 hover:bg-rose-700',
+  danger: 'bg-rose-600 text-white border border-rose-600 shadow-sm hover:bg-rose-700',
   outline: 'bg-white text-brand border border-brand/40 hover:bg-indigo-50',
 }
 
@@ -24,7 +25,7 @@ export default function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${sizes} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${sizes} ${className}`}
       {...props}
     >
       {iconPosition === 'left' && iconNode}

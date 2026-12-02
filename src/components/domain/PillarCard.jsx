@@ -1,8 +1,7 @@
-import CodeLineViewer from '../ui/CodeLineViewer'
 import GhBox from '../ui/GhBox'
 import StatusBadge from '../ui/StatusBadge'
 
-export default function PillarCard({ pillar, fileName }) {
+export default function PillarCard({ pillar, compact = false }) {
   const scoreOutOfTen = ((pillar.score ?? 0) * 10).toFixed(1)
   const percentage = Math.round((pillar.score ?? 0) * 100)
   const metrics = pillar.metrics ?? []
@@ -48,7 +47,7 @@ export default function PillarCard({ pillar, fileName }) {
         </div>
       ) : null}
 
-      {attributes.length > 0 ? (
+      {!compact && attributes.length > 0 ? (
         <div className="mt-4">
           <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
             Atributos L1 impactados
@@ -70,14 +69,6 @@ export default function PillarCard({ pillar, fileName }) {
         </div>
       ) : null}
 
-      <div className="mt-4">
-        <CodeLineViewer
-          fileName={fileName}
-          code={pillar.evidence.code}
-          astNodes={pillar.evidence.astNodes}
-          highlightLines={pillar.evidence.highlightLines}
-        />
-      </div>
     </GhBox>
   )
 }

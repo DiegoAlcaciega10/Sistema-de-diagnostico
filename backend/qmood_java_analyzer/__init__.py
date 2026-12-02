@@ -17,6 +17,9 @@ from .schemas import (
     ProjectL3,
     ProjectReport,
     QualityL1,
+    SonarIssue,
+    SonarMetrics,
+    SonarReport,
 )
 
 __all__ = [
@@ -31,4 +34,7 @@ __all__ = [
     "ProjectReport",
     "QmoodEngine",
     "QualityL1",
+    "SonarIssue",
+    "SonarMetrics",
+    "SonarReport",
 ]

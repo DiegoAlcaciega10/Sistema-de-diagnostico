@@ -12,7 +12,7 @@ export default function StatCard({ icon = 'chart', label, value, detail, tone = 
 
   return (
     <div className={`surface border-t-2 ${style.border} flex items-center gap-3.5 p-4 ${className}`}>
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border ${style.icon}`}>
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${style.icon}`}>
         <Icon name={icon} className="h-4 w-4" />
       </span>
       <div className="min-w-0">

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PIPELINE_STEPS } from '../../data/mockData'
 import { useSourceFileValidator } from '../../hooks/useSourceFileValidator'
 import { analysisApi } from '../../services/apiClient'
@@ -20,6 +20,15 @@ export default function SourceFileUploader({ group, onComplete }) {
   const [apiError, setApiError] = useState('')
   const validator = useSourceFileValidator()
 
+  useEffect(() => {
+    if (!analyzing) return undefined
+    const timer = setInterval(() => {
+      setActiveStep((current) => Math.min(current + 1, PIPELINE_STEPS.length - 1))
+      setProgress((current) => Math.min(90, Math.max(current, 15) + 2))
+    }, 1800)
+    return () => clearInterval(timer)
+  }, [analyzing])
+
   const handleDrop = (event) => {
     event.preventDefault()
     setDragging(false)
@@ -39,14 +48,13 @@ export default function SourceFileUploader({ group, onComplete }) {
       const total = validator.entries.length
       for (let idx = 0; idx < total; idx += 1) {
         const entry = validator.entries[idx]
-        setActiveStep(Math.min(idx + 1, PIPELINE_STEPS.length - 1))
         const report = await analysisApi.analyzeFile(entry.file)
         results.push({
           studentName: entry.studentName,
           fileName: entry.file.name,
           report,
         })
-        setProgress(Math.round(((idx + 1) / total) * 100))
+        setProgress((current) => Math.max(current, Math.round(((idx + 1) / total) * 100)))
       }
 
       setActiveStep(PIPELINE_STEPS.length - 1)
@@ -77,8 +85,9 @@ export default function SourceFileUploader({ group, onComplete }) {
         Se aceptan archivos <code className="font-mono">.java</code> y proyectos <code className="font-mono">.zip</code>.
         El analizador <code className="font-mono">tree-sitter-java</code> ignora <code className="font-mono">/target</code>,{' '}
         <code className="font-mono">/build</code>, <code className="font-mono">/bin</code>,{' '}
-        <code className="font-mono">.git</code> y pruebas <code className="font-mono">*Test.java</code>. Los resultados se
-        calculan en tiempo real sin guardarse en base de datos por ahora.
+        <code className="font-mono">.git</code> y pruebas <code className="font-mono">*Test.java</code>. Además se
+        consulta SonarQube Cloud para complementar el diagnóstico con hallazgos de calidad. Los resultados se calculan
+        en tiempo real sin guardarse en base de datos por ahora.
       </MethodologicalBanner>
 
       <div
@@ -184,6 +193,17 @@ export default function SourceFileUploader({ group, onComplete }) {
           completed={completed}
           title="Progreso del análisis"
         />
+        {analyzing ? (
+          <div className="mt-3">
+            <MethodologicalBanner
+              tone="interpretation"
+              title="Analizando estructura del código y calidad con SonarCloud"
+            >
+              Se está ejecutando el análisis estructural AST/QMOOD y la inspección de calidad en
+              SonarCloud. Este proceso puede tomar entre 15 y 25 segundos por entrega.
+            </MethodologicalBanner>
+          </div>
+        ) : null}
         {apiError ? (
           <div className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800" role="alert">
             {apiError}
@@ -198,7 +218,7 @@ export default function SourceFileUploader({ group, onComplete }) {
           />
           <span className="font-mono text-xs font-bold text-brand">{progress}%</span>
           <Button icon="sparkles" onClick={handleAnalyze} disabled={!validator.isReady || analyzing}>
-            {analyzing ? 'Analizando…' : 'Analizar entregables'}
+            {analyzing ? 'Analizando AST + SonarCloud…' : 'Analizar entregables'}
           </Button>
         </div>
         {!validator.isReady && validator.entries.length > 0 ? (

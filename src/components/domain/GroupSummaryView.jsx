@@ -9,6 +9,7 @@ import SegmentedBlocksChart from '../charts/SegmentedBlocksChart'
 import DiagnosisFilters from './DiagnosisFilters'
 import Button from '../ui/Button'
 import GhBox from '../ui/GhBox'
+import Icon from '../ui/Icon'
 import MethodologicalBanner from '../ui/MethodologicalBanner'
 import StatusBadge from '../ui/StatusBadge'
 
@@ -20,7 +21,14 @@ const shortNames = {
   polymorphism: 'Pol.',
 }
 
-export default function GroupSummaryView({ group, students, diagnosesByStudent, readOnly = false, onOpenStudent }) {
+export default function GroupSummaryView({
+  group,
+  students,
+  diagnosesByStudent,
+  readOnly = false,
+  onOpenStudent,
+  onUpload,
+}) {
   const [filters, setFilters] = useState({ name: '', date: '', level: '' })
 
   const rows = useMemo(
@@ -85,6 +93,37 @@ export default function GroupSummaryView({ group, students, diagnosesByStudent, 
     const matchesLevel = !filters.level || diagnosis.overallLevel === filters.level
     return matchesName && matchesDate && matchesLevel
   })
+
+  if (rows.length === 0) {
+    return (
+      <div className="space-y-4">
+        {readOnly ? (
+          <MethodologicalBanner tone="readonly" title="Supervisión global en modo de solo lectura">
+            Este rol puede consultar los diagnósticos del NRC {group.nrc}, pero no modificar grupos, entregables ni reglas.
+          </MethodologicalBanner>
+        ) : null}
+
+        <GhBox title="Aún no hay diagnósticos" subtitle={`NRC ${group.nrc} · ${group.subject}`} bodyClassName="p-0">
+          <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-brand">
+              <Icon name="fileText" className="h-5 w-5" />
+            </span>
+            <h3 className="mt-4 text-sm font-semibold text-slate-900">Este grupo todavía no tiene entregables analizados</h3>
+            <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-500">
+              Cargue archivos <code className="font-mono">.java</code> o proyectos <code className="font-mono">.zip</code>{' '}
+              para construir el resumen general del grupo. Los diagnósticos individuales se abrirán desde la tabla,
+              en una pantalla aparte.
+            </p>
+            {!readOnly && onUpload ? (
+              <Button icon="upload" className="mt-5" onClick={onUpload}>
+                Cargar primer entregable
+              </Button>
+            ) : null}
+          </div>
+        </GhBox>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
@@ -218,7 +257,7 @@ export default function GroupSummaryView({ group, students, diagnosesByStudent, 
                       onClick={() => onOpenStudent?.(student)}
                       aria-label={`Abrir diagnóstico de ${student.name}`}
                     >
-                      Inspeccionar
+                      Abrir diagnóstico
                     </Button>
                   </td>
                 </tr>

@@ -10,7 +10,9 @@ from fastapi.testclient import TestClient
 from app.config import Configuracion
 from app.main import crear_app
 from qmood_java_analyzer import JavaParser, QmoodEngine
+from qmood_java_analyzer.java_parser import ParseBundle, SymbolEntry
 from qmood_java_analyzer.main import AUTO_JAVA, MOTOR_JAVA, VEHICULO_JAVA
+from qmood_java_analyzer.schemas import ClassExtraction, ClassMetrics
 
 
 def test_vehiculos_metricas_exactas() -> None:
@@ -34,8 +36,8 @@ def test_vehiculos_metricas_exactas() -> None:
     assert by_name["Vehiculo"].metrics.cis == 2  # encender, getMarca
     assert by_name["Vehiculo"].metrics.nop == 1  # encender abstract
 
-    # Auto: motor + List<Motor> repuestos -> DCC=1 (Motor), MOA=2, MFA=2/(2+2)=0.5, NOP=1 (encender)
-    assert by_name["Auto"].metrics.dcc == 1
+    # Auto: extends Vehiculo y referencia Motor -> DCC=2; MOA=2, MFA=2/(2+2)=0.5, NOP=1.
+    assert by_name["Auto"].metrics.dcc == 2
     assert by_name["Auto"].metrics.moa == 2
     assert by_name["Auto"].metrics.mfa == 0.5
     assert by_name["Auto"].metrics.nop == 1
@@ -85,6 +87,62 @@ def test_antipatrones_anemic_y_instanceof_y_cam() -> None:
     assert "instanceof-dispatch" in alert_ids
 
 
+def test_herencia_cuenta_en_dcc_mfa_y_no_vuelve_anemicos_a_contratos() -> None:
+    codigo = """
+    interface Pago { void procesar(); }
+    abstract class PagoBase implements Pago { public String getId() { return "id"; } }
+    class PagoTarjeta extends PagoBase { public void procesar() { } }
+    """
+    report = QmoodEngine().compute(
+        JavaParser().parse_in_memory([("Pagos.java", codigo)], source_name="pagos")
+    )
+    by_name = {clase.name: clase for clase in report.classes}
+
+    assert by_name["PagoBase"].metrics.dcc == 1  # implements Pago
+    assert by_name["PagoTarjeta"].metrics.dcc == 1  # extends PagoBase
+    assert by_name["PagoTarjeta"].metrics.mfa == 0.5  # getId heredado / (procesar + getId)
+    assert by_name["Pago"].is_anemic is False
+    assert by_name["PagoBase"].is_anemic is False
+
+
+def test_referencia_plataforma_pagos_ecuaciones_oficiales() -> None:
+    """Valida el caso de referencia sin depender de una base de datos ni del compilador Java."""
+    metrics = [
+        ClassMetrics(dam=0, dcc=0, cam=0.5, moa=0, mfa=0, nop=2, cis=2, nom=2),
+        ClassMetrics(dam=1, dcc=1, cam=0.3333, moa=0, mfa=0.25, nop=1, cis=2, nom=3),
+        ClassMetrics(dam=1, dcc=1, cam=0.5, moa=0, mfa=0.6, nop=1, cis=2, nom=2),
+        ClassMetrics(dam=1, dcc=1, cam=0.5, moa=0, mfa=0.6, nop=1, cis=2, nom=2),
+        ClassMetrics(dam=1, dcc=2, cam=0.5, moa=2, mfa=0, nop=0, cis=2, nom=2),
+    ]
+    names = ["MetodoPago", "PagoBase", "PagoTarjeta", "PagoTransferencia", "PlataformaPagos"]
+    classes = [
+        ClassExtraction(name=name, file_path="PlataformaPagos.java", metrics=metric)
+        for name, metric in zip(names, metrics)
+    ]
+    symbols = {
+        "MetodoPago": SymbolEntry("MetodoPago", "interface", "PlataformaPagos.java"),
+        "PagoBase": SymbolEntry(
+            "PagoBase", "abstract_class", "PlataformaPagos.java", super_interfaces=["MetodoPago"]
+        ),
+        "PagoTarjeta": SymbolEntry("PagoTarjeta", "class", "PlataformaPagos.java", superclass="PagoBase"),
+        "PagoTransferencia": SymbolEntry(
+            "PagoTransferencia", "class", "PlataformaPagos.java", superclass="PagoBase"
+        ),
+        "PlataformaPagos": SymbolEntry("PlataformaPagos", "class", "PlataformaPagos.java"),
+    }
+    report = QmoodEngine().compute(ParseBundle("PlataformaPagos.java", 1, [], classes, symbols))
+
+    assert report.l3.model_dump() == {
+        "dsc": 5, "dam": 0.8, "dcc": 1.0, "cam": 0.4667, "moa": 0.4,
+        "mfa": 0.29, "nop": 1.0, "cis": 2.0, "nom": 2.2, "noh": 1, "ana": 1.0,
+    }
+    assert round(report.indices.oqi, 2) == 4.44
+    assert round(report.indices.tdpi, 2) == 4.29
+    assert [pillar.score for pillar in report.pillars] == [3.58, 8.0, 2.28, 1.25]
+    assert [dimension.score for dimension in report.ct_dimensions] == [4.12, 4.47, 1.94]
+    assert report.alerts == []
+
+
 def test_zip_ignora_directorios_y_tests_y_soporta_latin1() -> None:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
@@ -116,3 +174,19 @@ def test_endpoint_analizar_java() -> None:
     data = response.json()
     assert data["l3"]["dsc"] == 1
     assert data["classes"][0]["name"] == "Motor"
+
+
+def test_endpoint_v1_evaluations_es_efimero() -> None:
+    """El contrato v1 calcula el reporte, sin requerir una entrega persistida."""
+    config = Configuracion(
+        url_base_datos="postgresql://invalida",
+        secreto_jwt="secreto-pruebas-1234567890-123456",
+    )
+    client = TestClient(crear_app(config))
+    response = client.post(
+        "/api/v1/evaluations",
+        files={"archivo": ("Motor.java", MOTOR_JAVA.encode("utf-8"), "text/plain")},
+    )
+    assert response.status_code == 200
+    assert response.json()["l3"]["dsc"] == 1
+    assert client.get("/api/v1/evaluations/ninguna-entrega").status_code == 404

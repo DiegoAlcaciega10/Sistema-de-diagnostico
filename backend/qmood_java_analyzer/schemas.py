@@ -29,6 +29,7 @@ class MethodInfo(BaseModel):
     referenced_param_types: list[str] = Field(default_factory=list)
     visibility: Literal["public", "protected", "private", "package"] = "package"
     is_static: bool = False
+    is_final: bool = False
     is_abstract: bool = False
     is_constructor: bool = False
     is_override: bool = False
@@ -60,6 +61,7 @@ class ClassExtraction(BaseModel):
     super_interfaces: list[str] = Field(default_factory=list)
     fields: list[FieldInfo] = Field(default_factory=list)
     methods: list[MethodInfo] = Field(default_factory=list)
+    source_code: str = ""
     metrics: ClassMetrics = Field(default_factory=ClassMetrics)
     is_anemic: bool = False
     uses_instanceof: bool = False
@@ -134,6 +136,42 @@ class CTDimension(BaseModel):
     reference: str
 
 
+class SonarIssue(BaseModel):
+    """Hallazgo abierto reportado por SonarQube Cloud, ubicado por archivo y línea."""
+
+    rule: str = ""
+    severity: str | None = None
+    type: str | None = None
+    message: str = ""
+    file: str = ""
+    line: int | None = None
+
+
+class SonarMetrics(BaseModel):
+    """Métricas estáticas seleccionadas del endpoint ``/api/measures/component``."""
+
+    complexity: int | None = None
+    cognitive_complexity: int | None = None
+    code_smells: int | None = None
+    sqale_index: int | None = None
+    sqale_rating: str | None = None
+    duplicated_lines_density: float | None = None
+    bugs: int | None = None
+    vulnerabilities: int | None = None
+    security_hotspots: int | None = None
+    ncloc: int | None = None
+
+
+class SonarReport(BaseModel):
+    """Resultado tolerante a fallos del análisis complementario con SonarQube Cloud."""
+
+    status: Literal["ok", "unavailable"] = "ok"
+    branch: str | None = None
+    error: str | None = None
+    metrics: SonarMetrics = Field(default_factory=SonarMetrics)
+    issues: list[SonarIssue] = Field(default_factory=list)
+
+
 class ProjectReport(BaseModel):
     """Reporte completo generado por el motor QMOOD."""
 
@@ -149,3 +187,4 @@ class ProjectReport(BaseModel):
     pillars: list[PillarScore] = Field(default_factory=list)
     ct_dimensions: list[CTDimension] = Field(default_factory=list)
     alerts: list[PillarAlert] = Field(default_factory=list)
+    sonar: SonarReport | None = None

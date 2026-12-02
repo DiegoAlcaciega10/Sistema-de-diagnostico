@@ -4,12 +4,12 @@ import { QMOOD_L3 } from '../../data/qmood'
 export default function QmoodMetricsPanel({ l3 = {}, normalized = {}, title = 'Métricas L3 del proyecto' }) {
   return (
     <section aria-label={title}>
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {QMOOD_L3.map((metric) => {
           const value = l3[metric.id] ?? 0
           const percent = Math.round((normalized[metric.id] ?? 0) * 100)
           return (
-            <div key={metric.id} className="rounded-md border border-slate-300 bg-slate-50 p-3">
+            <div key={metric.id} className="rounded-md border border-slate-300 bg-slate-50 px-3 py-2.5">
               <div className="flex items-baseline justify-between gap-2">
                 <div className="flex min-w-0 items-baseline gap-1.5">
                   <span className="font-mono text-xs font-semibold text-brand">{metric.label}</span>

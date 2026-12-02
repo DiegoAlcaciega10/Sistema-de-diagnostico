@@ -2,6 +2,9 @@
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/$/, '')
 const LOGIN_PATH = '/api/auth/login'
 const LOGOUT_PATH = '/api/auth/logout'
+const DEFAULT_TIMEOUT_MS = 15000
+// El análisis incluye AST/QMOOD y, opcionalmente, SonarCloud (15–25 s).
+const ANALYSIS_TIMEOUT_MS = 90000
 // Claves de localStorage. Se comparten entre pestañas del mismo navegador.
 export const SESSION_TOKEN_KEY = 'diagnostico_poo_token'
 const SESSION_EXPIRY_KEY = 'diagnostico_poo_expira'
@@ -57,7 +60,26 @@ function errorMessage(status, data) {
   return 'No se pudo completar la solicitud. Intente de nuevo.'
 }
 
-async function request(path, { method = 'GET', body } = {}) {
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(url, { ...options, signal: controller.signal })
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new ApiError(
+        0,
+        `La solicitud excedió el tiempo máximo de espera (${Math.round(timeoutMs / 1000)} s). ` +
+          'El análisis con SonarCloud puede tardar; intente nuevamente.',
+      )
+    }
+    throw error
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function request(path, { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
   const headers = {}
   const token = sessionToken.read()
   if (token) headers.Authorization = `Bearer ${token}`
@@ -65,12 +87,17 @@ async function request(path, { method = 'GET', body } = {}) {
 
   let response
   try {
-    response = await fetch(`${API_URL}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
-  } catch {
+    response = await fetchWithTimeout(
+      `${API_URL}${path}`,
+      {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      },
+      timeoutMs,
+    )
+  } catch (error) {
+    if (error instanceof ApiError) throw error
     throw new ApiError(0, 'No se pudo conectar con el servidor. Verifique que el backend esté en ejecución.')
   }
 
@@ -101,7 +128,7 @@ export const usersApi = {
 }
 
 export const analysisApi = {
-  analyzeFile: async (file) => {
+  analyzeFile: async (file, { includeSonar = true } = {}) => {
     const formData = new FormData()
     formData.append('archivo', file)
 
@@ -111,12 +138,17 @@ export const analysisApi = {
 
     let response
     try {
-      response = await fetch(`${API_URL}/api/analizar`, {
-        method: 'POST',
-        headers,
-        body: formData,
-      })
-    } catch {
+      response = await fetchWithTimeout(
+        `${API_URL}/api/v1/analyze?include_sonar=${includeSonar ? 'true' : 'false'}`,
+        {
+          method: 'POST',
+          headers,
+          body: formData,
+        },
+        ANALYSIS_TIMEOUT_MS,
+      )
+    } catch (error) {
+      if (error instanceof ApiError) throw error
       throw new ApiError(0, 'No se pudo conectar con el servidor. Verifique que el backend esté en ejecución.')
     }
 
@@ -130,4 +162,6 @@ export const analysisApi = {
     }
     return data
   },
+  getEvaluation: (entregaId) =>
+    request(`/api/v1/evaluations/${encodeURIComponent(entregaId)}`, { timeoutMs: ANALYSIS_TIMEOUT_MS }),
 }

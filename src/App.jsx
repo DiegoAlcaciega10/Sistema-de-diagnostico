@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import SessionExpiryBanner from './components/layout/SessionExpiryBanner'
 import TopNavbar from './components/layout/TopNavbar'
 import { ROLES } from './data/mockData'
@@ -15,6 +15,16 @@ export default function App() {
   const [view, setView] = useState('landing')
   const [adminTab, setAdminTab] = useState(null)
   const [selectedGroupId, setSelectedGroupId] = useState(store.groups[0]?.id)
+
+  // Al volver a abrir la aplicación, useAuth valida el token guardado. Una vez
+  // confirmado, se recupera el espacio de trabajo del rol sin pedir otro login.
+  useEffect(() => {
+    if (auth.isRestoring || !auth.user) return
+    setView((current) => {
+      if (current !== 'landing' && current !== 'login') return current
+      return auth.user.role === ROLES.ADMIN ? 'admin' : 'teacher'
+    })
+  }, [auth.isRestoring, auth.user])
 
   const activeGroup = store.groups.find((group) => group.id === selectedGroupId) ?? store.groups[0]
   const breadcrumb =

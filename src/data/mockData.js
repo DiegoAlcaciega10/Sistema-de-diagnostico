@@ -47,6 +47,7 @@ export const PIPELINE_STEPS = [
   { id: 'l3', label: 'Métricas QMOOD L3', shortLabel: 'Métricas L3', detail: '11 métricas por clase' },
   { id: 'l1', label: 'Matriz L12 / OQI', shortLabel: 'Matriz L12', detail: '6 atributos + TDPI' },
   { id: 'rules-ai', label: 'Reglas + IA', shortLabel: 'Reglas + IA', detail: 'Alertas y apoyo formativo' },
+  { id: 'sonar', label: 'Calidad SonarCloud', shortLabel: 'SonarCloud', detail: 'Bugs, deuda e issues por línea' },
 ]
 
 export const CT_DIMENSIONS = ['Descomposición', 'Abstracción PC', 'Reformulación / Generalización']
