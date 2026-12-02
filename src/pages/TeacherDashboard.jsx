@@ -26,7 +26,7 @@ export default function TeacherDashboard({ store, currentUser, selectedGroupId, 
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <main className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${workspaceScreen === 'student' ? 'py-4' : 'py-8'}`}>
       {workspaceScreen === 'overview' ? (
         <PageHeader
           eyebrow="Espacio del docente"

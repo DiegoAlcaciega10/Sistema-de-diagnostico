@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
 import {
+  SEVERITY_LABEL,
   SEVERITY_TONE,
   SONAR_METRIC_CARDS,
   SONAR_SEVERITIES,
   shortSonarFile,
 } from '../../services/sonarMapper'
+import SonarCharts from '../charts/SonarCharts'
 import GhBox from '../ui/GhBox'
 import Icon from '../ui/Icon'
 import MethodologicalBanner from '../ui/MethodologicalBanner'
@@ -12,7 +14,7 @@ import StatCard from '../ui/StatCard'
 
 const SEVERITY_FILTERS = [
   { id: 'ALL', label: 'Todas' },
-  ...SONAR_SEVERITIES.map((severity) => ({ id: severity, label: severity })),
+  ...SONAR_SEVERITIES.map((severity) => ({ id: severity, label: SEVERITY_LABEL[severity] ?? severity })),
 ]
 
 const formatMetric = (card, metrics) => {
@@ -105,6 +107,8 @@ export default function SonarQualityPanel({ sonar }) {
         ))}
       </div>
 
+      <SonarCharts metrics={metrics} counts={counts} />
+
       <GhBox
         title="Hallazgos abiertos de SonarCloud"
         subtitle="Filtre por severidad o busque por archivo, regla o mensaje para ubicar el código en el visor."
@@ -117,9 +121,9 @@ export default function SonarQualityPanel({ sonar }) {
         footer={
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
             <span>{filteredIssues.length} de {issues.length} visibles</span>
-            <span className="font-mono">NCLOC: {formatMetric({ key: 'ncloc' }, metrics)}</span>
+            <span className="font-mono">Líneas efectivas: {formatMetric({ key: 'ncloc' }, metrics)}</span>
             <span className="font-mono">Deuda técnica: {formatDebt(metrics.sqale_index)}</span>
-            <span className="font-mono">Security Hotspots: {formatMetric({ key: 'security_hotspots' }, metrics)}</span>
+            <span className="font-mono">Puntos sensibles de seguridad: {formatMetric({ key: 'security_hotspots' }, metrics)}</span>
           </p>
         }
       >
@@ -187,7 +191,7 @@ export default function SonarQualityPanel({ sonar }) {
                         SEVERITY_TONE[issue.severity] ?? SEVERITY_TONE.INFO
                       }`}
                     >
-                      {issue.severity}
+                      {SEVERITY_LABEL[issue.severity] ?? issue.severity}
                     </span>
                   </td>
                   <td data-label="Archivo">

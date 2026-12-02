@@ -28,13 +28,16 @@ export default function CodeLineViewer({
   astNodes = [],
   highlightLines = [],
   lineTags = {},
+  startLine = 1,
+  showAstFooter = true,
+  bodyMaxHeightClass = '',
 }) {
   const lines = code.replace(/\n$/, '').split('\n')
   const explicit = new Set(highlightLines)
   const tokens = astTokens(astNodes)
 
-  const isEvidenceLine = (line, index) =>
-    explicit.has(index + 1) || evidencePattern.test(line) || tokens.some((token) => line.includes(token))
+  const isEvidenceLine = (line, lineNumber) =>
+    explicit.has(lineNumber) || evidencePattern.test(line) || tokens.some((token) => line.includes(token))
 
   return (
     <div className="overflow-hidden rounded-md border border-slate-700 bg-slate-900">
@@ -46,13 +49,13 @@ export default function CodeLineViewer({
         {fileName ? <code className="font-mono text-[11px] text-indigo-300">{fileName}</code> : null}
       </div>
 
-      <div className="overflow-x-auto py-2">
+      <div className={`overflow-x-auto py-2 ${bodyMaxHeightClass}`}>
         <table className="w-full border-collapse font-mono text-[11px] leading-relaxed">
           <caption className="sr-only">Evidencia de código Java con líneas detectadas por el análisis AST</caption>
           <tbody>
             {lines.map((line, index) => {
-              const lineNumber = index + 1
-              const highlighted = isEvidenceLine(line, index)
+              const lineNumber = startLine + index
+              const highlighted = isEvidenceLine(line, lineNumber)
               return (
                 <tr key={lineNumber} className={highlighted ? 'border-l-2 border-indigo-400 bg-indigo-500/20' : ''}>
                   <td className="w-12 select-none border-r border-slate-700 px-2 text-right align-top text-slate-500">
@@ -75,7 +78,7 @@ export default function CodeLineViewer({
         </table>
       </div>
 
-      {astNodes.length > 0 ? (
+      {showAstFooter && astNodes.length > 0 ? (
         <div className="border-t border-slate-700 bg-slate-800 px-3 py-2">
           <p className="mb-1.5 font-sans text-[10px] font-bold uppercase tracking-wider text-slate-400">
             Nodos AST detectados

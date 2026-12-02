@@ -195,17 +195,16 @@ export default function GroupSummaryView({
           <DiagnosisFilters filters={filters} onChange={setFilters} />
         </div>
         <div
-          className="diagnosis-table-wrapper"
+          className="diagnosis-table-wrapper diagnosis-table-wrapper--no-scroll"
           role="region"
           aria-label={`Tabla de diagnósticos del grupo ${group.nrc}`}
           tabIndex={0}
         >
-          <table className="diagnosis-table">
+          <table className="diagnosis-table diagnosis-table--compact">
             <caption className="sr-only">Diagnósticos Java QMOOD por estudiante y pilar de la POO</caption>
             <thead>
               <tr>
                 <th scope="col">Estudiante</th>
-                <th scope="col">Archivo</th>
                 <th scope="col">OQI</th>
                 <th scope="col">TDPI</th>
                 {PILLARS.map((pillar) => (
@@ -224,14 +223,18 @@ export default function GroupSummaryView({
                     <button
                       type="button"
                       onClick={() => onOpenStudent?.(student)}
-                      className="text-left font-semibold text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand"
+                      className="block max-w-[180px] truncate text-left text-xs font-semibold text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand"
+                      title={student.name}
                     >
                       {student.name}
                     </button>
+                    <span
+                      className="block max-w-[180px] truncate font-mono text-[10px] font-normal text-slate-500"
+                      title={diagnosis.fileName}
+                    >
+                      {diagnosis.fileName}
+                    </span>
                   </th>
-                  <td data-label="Archivo" className="font-mono text-[11px] text-slate-600">
-                    {diagnosis.fileName}
-                  </td>
                   <td data-label="OQI" className="font-mono text-xs font-semibold text-slate-900">
                     {(diagnosis.qmood?.oqi ?? 0).toFixed(2)}
                   </td>
@@ -242,18 +245,19 @@ export default function GroupSummaryView({
                     const value = diagnosis.pillars.find((item) => item.id === pillar.id)
                     return (
                       <td key={pillar.id} data-label={pillar.name}>
-                        <StatusBadge level={value?.level} />
+                        <StatusBadge level={value?.level} className="px-2 text-[10px]" />
                       </td>
                     )
                   })}
                   <td data-label="Nivel global">
-                    <StatusBadge level={diagnosis.overallLevel} />
+                    <StatusBadge level={diagnosis.overallLevel} className="px-2 text-[10px]" />
                   </td>
                   <td data-label="Inspección">
                     <Button
                       variant="outline"
                       size="sm"
                       icon="eye"
+                      className="whitespace-nowrap px-2.5 py-1 text-[11px]"
                       onClick={() => onOpenStudent?.(student)}
                       aria-label={`Abrir diagnóstico de ${student.name}`}
                     >

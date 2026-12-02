@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import SessionExpiryBanner from './components/layout/SessionExpiryBanner'
 import TopNavbar from './components/layout/TopNavbar'
 import { ROLES } from './data/mockData'
@@ -16,23 +16,22 @@ export default function App() {
   const [adminTab, setAdminTab] = useState(null)
   const [selectedGroupId, setSelectedGroupId] = useState(store.groups[0]?.id)
 
-  // Al volver a abrir la aplicación, useAuth valida el token guardado. Una vez
-  // confirmado, se recupera el espacio de trabajo del rol sin pedir otro login.
-  useEffect(() => {
-    if (auth.isRestoring || !auth.user) return
-    setView((current) => {
-      if (current !== 'landing' && current !== 'login') return current
-      return auth.user.role === ROLES.ADMIN ? 'admin' : 'teacher'
-    })
-  }, [auth.isRestoring, auth.user])
+  // La ruta inicial es pública, pero una sesión restaurada siempre abre el
+  // espacio del rol correspondiente en vez de mostrar el formulario de acceso.
+  const resolvedView =
+    !auth.isRestoring && auth.user && (view === 'landing' || view === 'login')
+      ? auth.user.role === ROLES.ADMIN
+        ? 'admin'
+        : 'teacher'
+      : view
 
   const activeGroup = store.groups.find((group) => group.id === selectedGroupId) ?? store.groups[0]
   const breadcrumb =
-    view === 'teacher'
+    resolvedView === 'teacher'
       ? ['docente', `NRC-${activeGroup?.nrc ?? '…'}-${activeGroup?.subject?.split(' ')[0] ?? 'POO'}`]
-      : view === 'admin'
+      : resolvedView === 'admin'
         ? ['admin', 'gobernanza']
-        : view === 'login'
+        : resolvedView === 'login'
           ? ['acceso', 'login']
           : ['sistema', 'QMOOD / Java']
 
@@ -74,10 +73,10 @@ export default function App() {
       return <p className="px-4 py-16 text-center text-sm text-slate-500">Verificando la sesión…</p>
     }
     // También se muestra el ingreso si la sesión expira dentro de un panel protegido.
-    if (view === 'login' || ((view === 'admin' || view === 'teacher') && !auth.user)) {
+    if (resolvedView === 'login' || ((resolvedView === 'admin' || resolvedView === 'teacher') && !auth.user)) {
       return <LoginPage onLogin={handleLogin} error={auth.error} onNavigate={navigate} />
     }
-    if (view === 'admin' && auth.user?.role === ROLES.ADMIN) {
+    if (resolvedView === 'admin' && auth.user?.role === ROLES.ADMIN) {
       return (
         <AdminDashboard
           key={adminTab ?? 'default'}
@@ -89,7 +88,7 @@ export default function App() {
         />
       )
     }
-    if (view === 'teacher' && auth.user?.role === ROLES.TEACHER) {
+    if (resolvedView === 'teacher' && auth.user?.role === ROLES.TEACHER) {
       return (
         <TeacherDashboard
           store={store}

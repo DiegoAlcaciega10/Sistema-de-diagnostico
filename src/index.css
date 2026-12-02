@@ -108,11 +108,22 @@ dialog.modal-window[open] {
   container-type: inline-size;
 }
 
+.diagnosis-table-wrapper--no-scroll {
+  overflow: visible;
+  max-block-size: none;
+}
+
 .diagnosis-table {
   border-collapse: separate;
   border-spacing: 0;
   inline-size: 100%;
   font-size: 0.8125rem;
+}
+
+.diagnosis-table--compact thead th,
+.diagnosis-table--compact tbody th,
+.diagnosis-table--compact tbody td {
+  padding: 0.55rem 0.5rem;
 }
 
 .diagnosis-table thead {
@@ -145,6 +156,55 @@ dialog.modal-window[open] {
   background: #ffffff;
   text-align: left;
   font-weight: 600;
+}
+
+.diagnosis-table-wrapper--no-scroll .diagnosis-table tbody th {
+  position: static;
+}
+
+@container (max-width: 960px) {
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table,
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table thead,
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table tbody,
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table tr,
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table th,
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table td {
+    display: block;
+  }
+
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table thead {
+    display: none;
+  }
+
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table tr {
+    margin-block-end: 0.75rem;
+    padding: 0.4rem;
+    border: 1px solid #d0d7de;
+    border-radius: 0.375rem;
+    background: #ffffff;
+  }
+
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table tbody th {
+    position: static;
+    background: transparent;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.3rem 0.75rem;
+    white-space: normal;
+  }
+
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table tbody td::before {
+    content: attr(data-label) ': ';
+    color: #64748b;
+    font-size: 0.7rem;
+    flex: none;
+  }
 }
 
 @container (max-width: 620px) {
