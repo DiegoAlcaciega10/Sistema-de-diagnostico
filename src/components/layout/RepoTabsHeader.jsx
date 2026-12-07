@@ -31,7 +31,7 @@ export default function RepoTabsHeader({ tabs, activeId, onChange, label = 'Secc
     <div
       role="tablist"
       aria-label={label}
-      className="flex gap-1 overflow-x-auto border-b border-slate-300 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex gap-1 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {tabs.map((tab, index) => {
         const selected = activeId === tab.id
@@ -52,14 +52,14 @@ export default function RepoTabsHeader({ tabs, activeId, onChange, label = 'Secc
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={`relative flex shrink-0 items-center gap-2 px-3 py-2.5 text-sm font-medium transition-colors after:absolute after:inset-x-2 after:bottom-0 after:border-b-2 ${
               selected
-                ? 'text-brand after:border-brand'
-                : 'text-slate-600 after:border-transparent hover:text-slate-900'
+                ? 'text-[#1f9eb3] after:border-[#1f9eb3]'
+                : 'text-[#10303f]/70 after:border-transparent hover:text-[#061822]'
             } disabled:cursor-not-allowed disabled:opacity-50`}
           >
             {tab.icon ? <Icon name={tab.icon} className="h-4 w-4" /> : null}
             {tab.label}
             {typeof tab.count === 'number' ? (
-              <span className="rounded-full bg-slate-200/70 px-2 py-0.5 font-mono text-[10px] text-slate-600">
+              <span className="rounded-full bg-cyan-50 px-2 py-0.5 font-mono text-[10px] text-[#10303f]/70">
                 {tab.count}
               </span>
             ) : null}

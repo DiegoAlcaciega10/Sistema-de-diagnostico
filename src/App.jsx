@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import SessionExpiryBanner from './components/layout/SessionExpiryBanner'
 import TopNavbar from './components/layout/TopNavbar'
 import { ROLES } from './data/mockData'
@@ -9,6 +9,8 @@ import AdminDashboard from './pages/AdminDashboard'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import TeacherDashboard from './pages/TeacherDashboard'
+
+const LowPolyAstBackdrop = lazy(() => import('./components/visuals/LowPolyAstBackdrop'))
 
 export default function App() {
   const auth = useAuth()
@@ -64,7 +66,7 @@ export default function App() {
 
   const renderView = () => {
     if (auth.isRestoring) {
-      return <p className="px-4 py-16 text-center text-sm text-slate-500">Verificando la sesión…</p>
+      return <p className="px-4 py-16 text-center text-sm text-[#10303f]">Verificando la sesión…</p>
     }
     // También se muestra el ingreso si la sesión expira dentro de un panel protegido.
     if (view === 'login' || ((view === 'admin' || view === 'teacher') && !auth.user)) {
@@ -96,24 +98,39 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <TopNavbar
-        user={auth.user}
-        breadcrumb={breadcrumb}
-        onNavigate={navigate}
-        onOpenPanel={() => navigate(homeView)}
-        onLogout={handleLogout}
-      />
-      {auth.user && auth.isExpiringSoon ? (
-        <SessionExpiryBanner expiresAt={auth.expiresAt} onRenew={auth.renew} />
-      ) : null}
-      <div className="flex-1">{renderView()}</div>
-      <footer className="border-t border-slate-300/80 bg-white/70 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-[11px] text-slate-500 sm:px-6 lg:px-8">
-          <p>Prototipo académico · estimaciones pedagógicas, no calificaciones.</p>
-          <p className="font-mono">QMOOD L3/L12 · OQI · TDPI · Java AST · PostgreSQL</p>
+    <div className="relative flex min-h-dvh flex-col">
+      <Suspense fallback={null}>
+        <LowPolyAstBackdrop variant={auth.user ? 'panel' : 'public'} />
+      </Suspense>
+      <div className="relative z-10 flex min-h-dvh flex-col">
+        {/* Saltar al contenido: botón (no enlace #) porque la navegación usa el hash de la URL. */}
+        <button
+          type="button"
+          onClick={() => document.getElementById('contenido')?.focus()}
+          className="sr-only z-50 rounded-md bg-[#061822] px-3 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        >
+          Saltar al contenido
+        </button>
+        <TopNavbar
+          user={auth.user}
+          breadcrumb={breadcrumb}
+          onNavigate={navigate}
+          onOpenPanel={() => navigate(homeView)}
+          onLogout={handleLogout}
+        />
+        {auth.user && auth.isExpiringSoon ? (
+          <SessionExpiryBanner expiresAt={auth.expiresAt} onRenew={auth.renew} />
+        ) : null}
+        <div id="contenido" tabIndex={-1} className="flex-1 focus:outline-none">
+          {renderView()}
         </div>
-      </footer>
+        <footer className="border-t border-slate-200/80 bg-white/70 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-[11px] text-[#10303f]/80 sm:px-6 lg:px-8">
+            <p>Prototipo académico · estimaciones pedagógicas, no calificaciones.</p>
+            <p className="font-mono text-[#1f9eb3]">QMOOD L3/L12 · OQI · TDPI · Java AST · SonarCloud · PostgreSQL</p>
+          </div>
+        </footer>
+      </div>
     </div>
   )
 }

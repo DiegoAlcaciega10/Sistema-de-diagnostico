@@ -1,7 +1,7 @@
 const levelColors = {
-  Deficiente: '#e11d48',
-  'En desarrollo': '#d97706',
-  Satisfactorio: '#059669',
+  Deficiente: '#be123c',
+  'En desarrollo': '#b45309',
+  Satisfactorio: '#0f766e',
 }
 
 const legend = [
@@ -48,7 +48,7 @@ export default function SegmentedBlocksChart({ distributions = [], title = 'Dist
           const x = step * index + (step - blockWidth) / 2
           return (
             <g key={item.id}>
-              <rect x={x - 4} y="9" width={blockWidth + 8} height="166" rx="8" fill="#f7f9fd" />
+              <rect x={x - 4} y="9" width={blockWidth + 8} height="166" rx="8" fill="#f1f5f9" />
               {blocksFor(item).map((level, row) => {
                 const y = 14 + row * 19
                 return (
@@ -59,15 +59,15 @@ export default function SegmentedBlocksChart({ distributions = [], title = 'Dist
                     width={blockWidth}
                     height="13"
                     rx="3"
-                    fill={level === 'Vacio' ? '#e8ecf5' : levelColors[level]}
+                    fill={level === 'Vacio' ? '#e8eef2' : levelColors[level]}
                     opacity={level === 'Vacio' ? 1 : 0.95}
                   />
                 )
               })}
-              <text x={x + blockWidth / 2} y="190" textAnchor="middle" fontSize="10" fontWeight="600" fill="#475569">
+              <text x={x + blockWidth / 2} y="190" textAnchor="middle" fontSize="10" fontWeight="600" fill="#10303f">
                 {item.name.slice(0, 5)}
               </text>
-              <text x={x + blockWidth / 2} y="203" textAnchor="middle" fontSize="9" fill="#94a3b8">
+              <text x={x + blockWidth / 2} y="203" textAnchor="middle" fontSize="9" fill="#64748b">
                 n={item.total}
               </text>
             </g>
@@ -76,7 +76,7 @@ export default function SegmentedBlocksChart({ distributions = [], title = 'Dist
       </svg>
       <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
         {legend.map((item) => (
-          <li key={item.key} className="flex items-center gap-1.5 text-[10px] text-slate-500">
+          <li key={item.key} className="flex items-center gap-1.5 text-[10px] text-[#10303f]/60">
             <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: levelColors[item.key] }} aria-hidden="true" />
             {item.label}
           </li>

@@ -1,24 +1,31 @@
 """Análisis QMOOD de entregas Java (.java o .zip).
 
 El código del estudiante solo se lee y se recorre con tree-sitter: nunca se compila ni se ejecuta.
+Opcionalmente se complementa con SonarQube Cloud: los .java ya validados se escriben en una
+carpeta temporal que se borra al terminar, y se analizan con ``sonar-scanner``.
 """
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import io
+import tempfile
+import uuid
 import zipfile
 from dataclasses import dataclass
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import Any
 
+from app.config import ConfiguracionSonar
 from app.db import Conexion, Fila
 from app.repositorios import analisis as repo_analisis
 from app.repositorios import grupos as repo_grupos
 from app.servicios import grupos as servicio_grupos
 from app.servicios.errores import ErrorServicio
 
-VERSION_MOTOR = "qmood-java-1.0"
+# 1.1: puntajes por pilar y correcciones del parser de Diego (02/12/2026) + SonarQube Cloud opcional.
+VERSION_MOTOR = "qmood-java-1.1"
 MAX_BYTES_JAVA = 1 * 1024 * 1024  # un archivo .java de una práctica pesa unos pocos KB
 MAX_BYTES_ZIP = 10 * 1024 * 1024  # el ZIP comprimido; el contenido se limita además en el parser
 
@@ -55,8 +62,35 @@ def _leer_zip(contenido: bytes) -> list[tuple[str, bytes]]:
     return crudos
 
 
-def analizar(nombre: str, contenido: bytes) -> Resultado:
-    """Valida la entrega y ejecuta el parser y el motor QMOOD."""
+def _ruta_segura(ruta: str) -> Path | None:
+    """Ruta relativa sin «..» ni unidades, para escribir dentro de la carpeta temporal."""
+    partes = [p for p in PurePosixPath(ruta.replace("\\", "/")).parts if p not in ("", ".", "..", "/")]
+    partes = [p for p in partes if ":" not in p]
+    return Path(*partes) if partes else None
+
+
+def analizar_con_sonar(archivos: list[tuple[str, str]], config: ConfiguracionSonar) -> dict[str, Any]:
+    """Escribe solo los .java validados en una carpeta temporal y los analiza con SonarQube Cloud.
+
+    Nunca lanza excepciones: si algo falla devuelve ``status = "unavailable"`` con el motivo.
+    """
+    from app.sonarcloud_service import analyze_with_sonarcloud
+
+    with tempfile.TemporaryDirectory(prefix="qmood-sonar-") as temporal:
+        raiz = Path(temporal)
+        for ruta, texto in archivos:
+            relativa = _ruta_segura(ruta)
+            if relativa is None:
+                continue
+            destino = raiz / relativa
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            destino.write_text(texto, encoding="utf-8")
+        # Se ejecuta en el hilo de la petición (ruta síncrona de FastAPI), sin bucle de eventos activo.
+        return asyncio.run(analyze_with_sonarcloud(str(raiz), uuid.uuid4().hex[:12], config))
+
+
+def analizar(nombre: str, contenido: bytes, sonar: ConfiguracionSonar | None = None) -> Resultado:
+    """Valida la entrega y ejecuta el parser, el motor QMOOD y, si se pide, SonarQube Cloud."""
     # Importación diferida: tree-sitter solo se carga cuando hay algo que analizar.
     from qmood_java_analyzer import ArchivoRechazado, JavaParser, QmoodEngine
     from qmood_java_analyzer.java_parser import _decode_bytes
@@ -76,18 +110,26 @@ def analizar(nombre: str, contenido: bytes) -> Resultado:
     archivos = [(ruta, _decode_bytes(datos)) for ruta, datos in crudos]
     bundle = JavaParser().parse_in_memory(archivos, source_name=nombre)
     reporte = QmoodEngine().compute(bundle).model_dump(mode="json")
+    if sonar is not None:
+        reporte["sonar"] = analizar_con_sonar(archivos, sonar)
     return Resultado(reporte=reporte, tipo=tipo, archivos=archivos)
 
 
 def analizar_y_guardar(
-    conexion: Conexion, usuario: Fila, grupo_id: int, nombre_estudiante: str, nombre_archivo: str, contenido: bytes
+    conexion: Conexion,
+    usuario: Fila,
+    grupo_id: int,
+    nombre_estudiante: str,
+    nombre_archivo: str,
+    contenido: bytes,
+    sonar: ConfiguracionSonar | None = None,
 ) -> dict[str, Any]:
     """Analiza la entrega y la guarda con su resultado para el estudiante (se crea si no existe)."""
     servicio_grupos.grupo_visible(conexion, usuario, grupo_id, para_modificar=True)
     nombre_estudiante = " ".join(nombre_estudiante.split())
     if not nombre_estudiante:
         raise ErrorServicio(422, "Indique el nombre del estudiante.")
-    resultado = analizar(nombre_archivo, contenido)  # fuera de la transacción: puede tardar
+    resultado = analizar(nombre_archivo, contenido, sonar)  # fuera de la transacción: puede tardar
     with conexion.transaction():
         estudiante = repo_grupos.estudiante_por_nombre(conexion, grupo_id, nombre_estudiante)
         entrega_id = repo_analisis.guardar_entrega(

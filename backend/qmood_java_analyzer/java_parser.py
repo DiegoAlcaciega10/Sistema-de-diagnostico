@@ -46,6 +46,8 @@ class SymbolEntry:
     file_path: str
     superclass: str | None = None
     super_interfaces: list[str] = field(default_factory=list)
+    fields: list[FieldInfo] = field(default_factory=list)
+    method_details: list[MethodInfo] = field(default_factory=list)
     # Firmas de métodos propios (no constructores, no static, no Object):
     # lista de (nombre, tuple(tipos_param), visibilidad, es_abstract)
     methods: list[tuple[str, tuple[str, ...], str, bool]] = field(default_factory=list)
@@ -274,6 +276,7 @@ class JavaParser:
 
                 superclass = self._extract_superclass(node, source_bytes)
                 super_interfaces = self._extract_super_interfaces(node, source_bytes)
+                own_fields = self._extract_fields(node, source_bytes)
                 own_methods = self._extract_methods(node, source_bytes, is_interface=is_interface)
                 sig_list = [
                     (
@@ -292,6 +295,8 @@ class JavaParser:
                     file_path=file_path,
                     superclass=superclass,
                     super_interfaces=super_interfaces,
+                    fields=own_fields,
+                    method_details=own_methods,
                     methods=sig_list,
                 )
                 class_nodes.append((class_name, file_path, source_bytes, node))
@@ -331,13 +336,16 @@ class JavaParser:
         else:
             dam = 0.0
 
-        # DCC: clases distintas de project_classes (excluyendo la propia) en campos, params o retorno
+        # DCC: entidades distintas referenciadas en herencia, campos, parametros o retornos.
         coupled: set[str] = set()
+        for parent in [entry.superclass, *entry.super_interfaces]:
+            if parent in project_classes and parent != class_name:
+                coupled.add(parent)
         for f in fields:
             for t in f.referenced_types:
                 if t in project_classes and t != class_name:
                     coupled.add(t)
-        for m in methods:
+        for m in own_methods:
             for t in m.referenced_return_types + m.referenced_param_types:
                 if t in project_classes and t != class_name:
                     coupled.add(t)
@@ -383,7 +391,11 @@ class JavaParser:
                 nop += 1
 
         # Banderas de puntos ciegos: clase anémica e instanceof
-        is_anemic = nom > 0 and all(m.is_trivial_accessor for m in own_methods)
+        is_anemic = (
+            entry.kind == "class"
+            and nom > 0
+            and all(m.is_trivial_accessor for m in own_methods)
+        )
         instanceof_lines = self._find_instanceof_lines(node)
 
         return ClassExtraction(
@@ -394,6 +406,7 @@ class JavaParser:
             super_interfaces=entry.super_interfaces,
             fields=fields,
             methods=methods,
+            source_code=source_bytes.decode("utf-8", errors="replace"),
             metrics=ClassMetrics(
                 dam=dam,
                 dcc=dcc,
@@ -563,6 +576,7 @@ class JavaParser:
                     referenced_param_types=ref_params,
                     visibility=visibility,  # type: ignore[arg-type]
                     is_static="static" in modifiers,
+                    is_final="final" in modifiers,
                     is_abstract=("abstract" in modifiers) or (is_interface and method_body is None),
                     is_constructor=is_constructor,
                     is_override="@Override" in modifiers,
@@ -624,8 +638,12 @@ class JavaParser:
         inherited_count = 0
         visited: set[str] = {class_name}
 
-        current_name = symbol_table[class_name].superclass
-        while current_name and current_name in symbol_table and current_name not in visited:
+        entry = symbol_table[class_name]
+        pending = [parent for parent in [entry.superclass, *entry.super_interfaces] if parent]
+        while pending:
+            current_name = pending.pop(0)
+            if current_name in visited or current_name not in symbol_table:
+                continue
             visited.add(current_name)
             parent = symbol_table[current_name]
             for m_name, m_params, visibility, _ in parent.methods:
@@ -635,7 +653,9 @@ class JavaParser:
                 if visibility in {"public", "protected"}:
                     inherited_count += 1
                     seen_signatures.add(sig)
-            current_name = parent.superclass
+            if parent.superclass:
+                pending.append(parent.superclass)
+            pending.extend(parent.super_interfaces)
 
         return inherited_count
 

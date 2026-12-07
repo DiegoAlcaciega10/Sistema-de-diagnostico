@@ -71,25 +71,25 @@ PILLAR_CONFIG: list[dict[str, object]] = [
     {
         "id": "abstraction",
         "name": "Abstracción",
-        "metrics": ["cam", "moa", "dsc", "ana"],
+        "metrics": ["ana", "cam"],
         "l1": ["comprensibilidad", "funcionalidad"],
     },
     {
         "id": "encapsulation",
         "name": "Encapsulación",
-        "metrics": ["dam", "dcc", "mfa", "cis"],
+        "metrics": ["dam"],
         "l1": ["flexibilidad", "comprensibilidad"],
     },
     {
         "id": "inheritance",
         "name": "Herencia",
-        "metrics": ["dsc", "noh", "ana", "mfa"],
+        "metrics": ["mfa", "noh"],
         "l1": ["reutilizacion", "extensibilidad"],
     },
     {
         "id": "polymorphism",
         "name": "Polimorfismo",
-        "metrics": ["nop", "mfa", "cam", "nom"],
+        "metrics": ["nop"],
         "l1": ["extensibilidad", "efectividad"],
     },
 ]
@@ -332,6 +332,12 @@ class QmoodEngine:
             raw_avg = float(np.mean([l3_norm[m] for m in metrics_used]))
             score = round(float(np.clip(raw_avg * 10.0, 0.0, 10.0)), 2)
             pillar_alerts = [a for a in alerts if a.pillar == pid]
+            if pid == "encapsulation" and any(a.id == "anemic-classes" for a in pillar_alerts):
+                score = round(score * 0.5, 2)
+            if pid == "polymorphism" and (
+                l3_norm["nop"] == 0.0 or any(a.id == "instanceof-dispatch" for a in pillar_alerts)
+            ):
+                score = 0.0
             pillars.append(
                 PillarScore(
                     id=pid,  # type: ignore[arg-type]

@@ -1,11 +1,12 @@
 import Icon from './Icon'
 
 const variants = {
-  primary: 'bg-brand text-white border border-brand hover:bg-brand-deep disabled:bg-brand/40 disabled:border-brand/40',
-  secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50',
-  ghost: 'bg-transparent text-slate-600 border border-transparent hover:bg-slate-100 hover:text-slate-900',
-  danger: 'bg-rose-600 text-white border border-rose-600 hover:bg-rose-700',
-  outline: 'bg-white text-brand border border-brand/40 hover:bg-indigo-50',
+  primary:
+    'bg-[#1f9eb3] text-white border border-[#1f9eb3] hover:bg-[#178294] hover:border-[#178294] disabled:bg-[#1f9eb3]/40 disabled:border-[#1f9eb3]/40',
+  secondary: 'bg-white text-[#10303f] border border-slate-200 hover:border-[#1f9eb3]/60 hover:text-[#1f9eb3]',
+  ghost: 'bg-transparent text-[#10303f] border border-transparent hover:bg-cyan-50 hover:text-[#1f9eb3]',
+  danger: 'bg-rose-600 text-white border border-rose-600 hover:bg-rose-700 hover:border-rose-700',
+  outline: 'bg-white text-[#1f9eb3] border border-[#1f9eb3]/40 hover:bg-cyan-50 hover:border-[#1f9eb3]',
 }
 
 export default function Button({

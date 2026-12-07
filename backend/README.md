@@ -13,7 +13,7 @@ backend/
     config.py          configuración desde variables de entorno o backend/.env
     db.py              conexión a PostgreSQL
     migraciones.py     aplica los archivos de app/sql/ en orden
-    sql/               esquema de la base (001 usuarios, 002 sesiones, 003 grupos y análisis QMOOD)
+    sql/               esquema de la base (001 usuarios, 002 sesiones, 003 grupos y análisis QMOOD, 004 SonarCloud)
     seguridad.py       hash de contraseñas (scrypt) y tokens JWT
     repositorios/      consultas SQL
     servicios/         autenticación, cuentas, grupos y análisis de entregas
@@ -60,9 +60,9 @@ Comprobación: `http://localhost:8000/api/salud` debe responder `{"estado":"ok",
 | DELETE | `/api/grupos/{id}` | docente del grupo | Elimina el grupo con sus estudiantes, entregas y análisis (204) |
 | GET | `/api/grupos/{id}/estudiantes` | docente del grupo o administrador | Estudiantes con el reporte QMOOD de su entrega más reciente |
 | DELETE | `/api/estudiantes/{id}` | docente del grupo | Elimina al estudiante con sus entregas (204) |
-| POST | `/api/grupos/{id}/entregas` | docente del grupo | Multipart `archivo` (`.java` ≤ 1 MB o `.zip` ≤ 10 MB) y `estudiante` (nombre): analiza y guarda (201) |
+| POST | `/api/grupos/{id}/entregas?include_sonar=true` | docente del grupo | Multipart `archivo` (`.java` ≤ 1 MB o `.zip` ≤ 10 MB) y `estudiante` (nombre): analiza con QMOOD (y SonarCloud si se pide) y guarda (201) |
 | GET | `/api/entregas/{id}/archivos` | docente del grupo o administrador | Código fuente guardado de la entrega |
-| POST | `/api/analizar` | autenticado | Reporte QMOOD sin guardar (vista previa) |
+| POST | `/api/analizar?include_sonar=true` | autenticado | Reporte QMOOD (y SonarCloud si se pide) sin guardar (vista previa) |
 
 Las rutas protegidas requieren `Authorization: Bearer <token>`. Los errores responden
 `{"detail": "mensaje"}` con 401 (sin sesión o credenciales incorrectas), 403 (cuenta inactiva o rol
@@ -91,3 +91,22 @@ Cree una base **solo para pruebas** (su esquema `public` se borra en cada ejecuc
 createdb -U postgres sistema_diagnostico_pruebas
 pytest
 ```
+
+## SonarQube Cloud (opcional)
+
+Complementa el análisis QMOOD con defectos, vulnerabilidades, olores de código, duplicación y
+complejidad cognitiva. Si no está configurado o falla, la entrega se guarda igual y el reporte
+indica `sonar.status = "unavailable"` con el motivo.
+
+1. Cree una organización y el proyecto `evaluador-poo-java` en https://sonarcloud.io y genere un token.
+2. Instale SonarScanner CLI (requiere Java) y anote la carpeta `bin`.
+3. Complete en `backend/.env`: `SONAR_TOKEN`, `SONAR_ORG`, `SONAR_PROJECT_KEY` y `SONAR_SCANNER_BIN`
+   (por ejemplo `C:\sonar-scanner\bin`).
+4. Aplique la migración 004: `python -m app.cli migrar`.
+
+Funcionamiento: solo los `.java` ya validados (con los límites de la carga) se escriben en una
+carpeta temporal que se borra al terminar; `sonar-scanner` recibe el token por variable de entorno
+(no por la línea de comandos); cada entrega usa una rama `eval-<id>` del proyecto en SonarCloud.
+El resultado se guarda en `sonar_resultado` y `sonar_issue`. Enviar el código de los estudiantes a
+SonarCloud (servicio externo) debe estar aprobado por el tutor.
+

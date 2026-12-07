@@ -2,6 +2,10 @@
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/$/, '')
 const LOGIN_PATH = '/api/auth/login'
 const LOGOUT_PATH = '/api/auth/logout'
+const DEFAULT_TIMEOUT_MS = 15000
+// Análisis AST/QMOOD solo. Con SonarCloud, sonar-scanner puede tardar hasta 5 min en el backend.
+const ANALYSIS_TIMEOUT_MS = 90000
+const SONAR_TIMEOUT_MS = 6 * 60 * 1000
 // Claves de localStorage. Se comparten entre pestañas del mismo navegador.
 export const SESSION_TOKEN_KEY = 'diagnostico_poo_token'
 const SESSION_EXPIRY_KEY = 'diagnostico_poo_expira'
@@ -62,7 +66,26 @@ function errorMessage(status, data) {
   return 'No se pudo completar la solicitud. Intente de nuevo.'
 }
 
-async function request(path, { method = 'GET', body } = {}) {
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(url, { ...options, signal: controller.signal })
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new ApiError(
+        0,
+        `La solicitud excedió el tiempo máximo de espera (${Math.round(timeoutMs / 1000)} s). ` +
+          'Si era una entrega, el servidor pudo terminar de guardarla: recargue el grupo antes de volver a subirla.',
+      )
+    }
+    throw error
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function request(path, { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
   const headers = {}
   const token = sessionToken.read()
   if (token) headers.Authorization = `Bearer ${token}`
@@ -72,12 +95,17 @@ async function request(path, { method = 'GET', body } = {}) {
 
   let response
   try {
-    response = await fetch(`${API_URL}${path}`, {
-      method,
-      headers,
-      body: body === undefined || isForm ? body : JSON.stringify(body),
-    })
-  } catch {
+    response = await fetchWithTimeout(
+      `${API_URL}${path}`,
+      {
+        method,
+        headers,
+        body: body === undefined || isForm ? body : JSON.stringify(body),
+      },
+      timeoutMs,
+    )
+  } catch (error) {
+    if (error instanceof ApiError) throw error
     throw new ApiError(0, 'No se pudo conectar con el servidor. Verifique que el backend esté en ejecución.')
   }
 
@@ -117,12 +145,17 @@ export const groupsApi = {
 }
 
 export const analysisApi = {
-  // Analiza la entrega con QMOOD y la guarda en PostgreSQL para el estudiante (se crea si no existe).
-  uploadDelivery: (groupId, file, studentName) => {
+  // Analiza la entrega con QMOOD (y SonarCloud si se pide) y la guarda en PostgreSQL para el
+  // estudiante (se crea si no existe). Con SonarCloud el análisis puede tardar varios minutos.
+  uploadDelivery: (groupId, file, studentName, { includeSonar = false } = {}) => {
     const form = new FormData()
     form.append('archivo', file)
     form.append('estudiante', studentName)
-    return request(`/api/grupos/${groupId}/entregas`, { method: 'POST', body: form })
+    return request(`/api/grupos/${groupId}/entregas?include_sonar=${includeSonar ? 'true' : 'false'}`, {
+      method: 'POST',
+      body: form,
+      timeoutMs: includeSonar ? SONAR_TIMEOUT_MS : ANALYSIS_TIMEOUT_MS,
+    })
   },
   // Código fuente guardado de una entrega, para revisar las evidencias.
   deliveryFiles: (deliveryId) => request(`/api/entregas/${deliveryId}/archivos`),

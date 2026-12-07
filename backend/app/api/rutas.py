@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, File, Form, Response, UploadFile, status
+from fastapi import APIRouter, File, Form, Query, Response, UploadFile, status
 from fastapi.responses import JSONResponse
 
 from app.api.dependencias import AdministradorDep, ConexionDep, ConfigDep, UsuarioActualDep
@@ -159,13 +159,18 @@ def subir_entrega(
     conexion: ConexionDep,
     archivo: Annotated[UploadFile, File(description="Archivo .java o proyecto .zip")],
     estudiante: Annotated[str, Form(min_length=1, max_length=150, description="Nombre completo del estudiante")],
+    config: ConfigDep,
+    include_sonar: Annotated[bool, Query(description="Complementa el análisis con SonarQube Cloud")] = False,
 ) -> dict[str, Any]:
-    """Analiza la entrega con QMOOD y la guarda en PostgreSQL para el estudiante indicado.
+    """Analiza la entrega con QMOOD (y SonarQube Cloud si se pide) y la guarda en PostgreSQL.
 
     Si el estudiante no existe en el grupo se crea. El código no se compila ni se ejecuta.
+    Si SonarQube Cloud falla o no está configurado, el resultado QMOOD se guarda igual y el
+    bloque ``sonar`` del reporte indica ``unavailable`` con el motivo.
     """
     nombre, contenido = _leer_carga(archivo)
-    return analisis.analizar_y_guardar(conexion, usuario, grupo_id, estudiante, nombre, contenido)
+    sonar = config.sonar if include_sonar else None
+    return analisis.analizar_y_guardar(conexion, usuario, grupo_id, estudiante, nombre, contenido, sonar)
 
 
 @router.get("/entregas/{entrega_id}/archivos", response_model=list[ArchivoFuente], tags=["análisis"])
@@ -176,8 +181,11 @@ def archivos_de_entrega(entrega_id: int, usuario: UsuarioActualDep, conexion: Co
 
 @router.post("/analizar", tags=["análisis"])
 def analizar_sin_guardar(
-    _: UsuarioActualDep, archivo: Annotated[UploadFile, File(description="Archivo .java o proyecto .zip")]
+    _: UsuarioActualDep,
+    config: ConfigDep,
+    archivo: Annotated[UploadFile, File(description="Archivo .java o proyecto .zip")],
+    include_sonar: Annotated[bool, Query(description="Complementa el análisis con SonarQube Cloud")] = False,
 ) -> dict[str, Any]:
     """Devuelve el reporte QMOOD de un archivo sin guardarlo (vista previa). Requiere sesión."""
     nombre, contenido = _leer_carga(archivo)
-    return analisis.analizar(nombre, contenido).reporte
+    return analisis.analizar(nombre, contenido, config.sonar if include_sonar else None).reporte

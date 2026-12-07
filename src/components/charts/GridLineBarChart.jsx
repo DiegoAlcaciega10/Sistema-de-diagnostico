@@ -29,12 +29,12 @@ export default function GridLineBarChart({ pillars = [], title = 'Desempeño est
         <desc>{summary}</desc>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0%" stopColor="#5b5ce6" stopOpacity="0.25" />
-            <stop offset="100%" stopColor="#06b6a4" stopOpacity="0.75" />
+            <stop offset="0%" stopColor="#1f9eb3" stopOpacity="0.25" />
+            <stop offset="100%" stopColor="#43d4e8" stopOpacity="0.75" />
           </linearGradient>
           <linearGradient id={areaId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#5b5ce6" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#5b5ce6" stopOpacity="0" />
+            <stop offset="0%" stopColor="#1f9eb3" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#1f9eb3" stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -43,7 +43,7 @@ export default function GridLineBarChart({ pillars = [], title = 'Desempeño est
           return (
             <g key={value}>
               <line x1="36" y1={y} x2="410" y2={y} className="chart-grid-line" />
-              <text x="30" y={y + 3} textAnchor="end" fontSize="9" fill="#94a3b8">
+              <text x="30" y={y + 3} textAnchor="end" fontSize="9" fill="#64748b">
                 {value}
               </text>
             </g>
@@ -56,7 +56,7 @@ export default function GridLineBarChart({ pillars = [], title = 'Desempeño est
           return (
             <g key={pillar.id}>
               <rect x={x} y={base - height} width={barWidth} height={height} rx="5" fill={`url(#${gradientId})`} />
-              <text x={x + barWidth / 2} y="190" textAnchor="middle" fontSize="10" fontWeight="600" fill="#475569">
+              <text x={x + barWidth / 2} y="190" textAnchor="middle" fontSize="10" fontWeight="600" fill="#10303f">
                 {(pillar.shortName ?? pillar.name).slice(0, 5)}
               </text>
             </g>
@@ -66,7 +66,7 @@ export default function GridLineBarChart({ pillars = [], title = 'Desempeño est
         {pillars.length > 0 ? (
           <polygon points={`${xFor(0) + barWidth / 2},${base} ${points} ${xFor(pillars.length - 1) + barWidth / 2},${base}`} fill={`url(#${areaId})`} />
         ) : null}
-        <polyline points={points} fill="none" stroke="#5b5ce6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <polyline points={points} fill="none" stroke="#1f9eb3" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         {pillars.map((pillar, index) => (
           <circle
             key={`${pillar.id}-node`}
@@ -74,7 +74,7 @@ export default function GridLineBarChart({ pillars = [], title = 'Desempeño est
             cy={base - (pillar.score ?? 0) * plotHeight}
             r="4.5"
             fill="#ffffff"
-            stroke="#5b5ce6"
+            stroke="#1f9eb3"
             strokeWidth="2.5"
           />
         ))}

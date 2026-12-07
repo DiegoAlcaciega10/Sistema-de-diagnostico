@@ -93,7 +93,34 @@ def guardar_analisis(conexion: Conexion, entrega_id: int, version_motor: str, re
             "INSERT INTO dimension_pc (analisis_id, dimension, puntaje, nivel, evidencia) VALUES (%s, %s, %s, %s, %s)",
             [analisis_id, dimension["id"], dimension["score"], dimension["level"], dimension["evidence"]],
         )
+    if reporte.get("sonar"):
+        guardar_sonar(conexion, analisis_id, reporte["sonar"])
     return {"id": analisis_id, "creado_en": fila["creado_en"]}
+
+
+def guardar_sonar(conexion: Conexion, analisis_id: int, sonar: dict[str, Any]) -> None:
+    """Copia el bloque ``sonar`` del reporte a sus tablas (migración 004)."""
+    m = sonar.get("metrics") or {}
+    conexion.execute(
+        "INSERT INTO sonar_resultado (analisis_id, estado, rama, error, complejidad, complejidad_cognitiva,"
+        " olores_codigo, deuda_minutos, calificacion_deuda, duplicacion_porcentaje, bugs, vulnerabilidades,"
+        " puntos_sensibles, lineas_codigo) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        [
+            analisis_id, sonar.get("status", "unavailable"), sonar.get("branch"), sonar.get("error"),
+            m.get("complexity"), m.get("cognitive_complexity"), m.get("code_smells"), m.get("sqale_index"),
+            m.get("sqale_rating"), m.get("duplicated_lines_density"), m.get("bugs"), m.get("vulnerabilities"),
+            m.get("security_hotspots"), m.get("ncloc"),
+        ],
+    )
+    for issue in sonar.get("issues") or []:
+        linea = issue.get("line")
+        conexion.execute(
+            "INSERT INTO sonar_issue (analisis_id, regla, severidad, tipo, mensaje, archivo, linea)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s)",
+            [analisis_id, (issue.get("rule") or "")[:120], issue.get("severity"), issue.get("type"),
+             issue.get("message") or "", (issue.get("file") or "")[:500],
+             linea if isinstance(linea, int) and linea > 0 else None],
+        )
 
 
 def archivos_de_entrega(conexion: Conexion, entrega_id: int) -> list[Fila]:

@@ -1,20 +1,10 @@
 import GhBox from '../ui/GhBox'
 
 /** Tabla de extracción AST por clase Java con banderas de puntos ciegos. */
-export default function ClassMetricsTable({ classes = [] }) {
+export default function ClassMetricsTable({ classes = [], embedded = false }) {
   if (classes.length === 0) return null
 
-  return (
-    <GhBox
-      title="Extracción AST por clase / interfaz"
-      subtitle="Métricas L3 individuales y banderas de control (clase anémica e instanceof)"
-      actions={
-        <span className="rounded border border-slate-300 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600">
-          {classes.length} entidad(es)
-        </span>
-      }
-      bodyClassName="p-0"
-    >
+  const table = (
       <div className="diagnosis-table-wrapper" role="region" aria-label="Métricas QMOOD por clase" tabIndex={0}>
         <table className="diagnosis-table">
           <caption className="sr-only">Métricas L3 y alertas por clase Java</caption>
@@ -39,12 +29,12 @@ export default function ClassMetricsTable({ classes = [] }) {
               return (
                 <tr key={cls.name}>
                   <th scope="row">
-                    <span className="font-mono text-xs font-semibold text-slate-900">{cls.name}</span>
-                    <span className="ml-1.5 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-normal text-slate-500">
+                    <span className="font-mono text-xs font-semibold text-[#061822]">{cls.name}</span>
+                    <span className="ml-1.5 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-normal text-[#10303f]/60">
                       {cls.kind ?? 'class'}
                     </span>
                   </th>
-                  <td data-label="Herencia" className="font-mono text-[11px] text-slate-600">
+                  <td data-label="Herencia" className="font-mono text-[11px] text-[#10303f]/70">
                     {parents.length > 0 ? parents.join(', ') : '—'}
                   </td>
                   <td data-label="DAM" className="tabular-nums font-mono text-xs">{Number(cls.dam ?? 0).toFixed(2)}</td>
@@ -68,7 +58,7 @@ export default function ClassMetricsTable({ classes = [] }) {
                         </span>
                       ) : null}
                       {!cls.isAnemic && !cls.usesInstanceof ? (
-                        <span className="font-mono text-[11px] text-slate-400">Sin alertas</span>
+                        <span className="font-mono text-[11px] text-[#10303f]/40">Sin alertas</span>
                       ) : null}
                     </div>
                   </td>
@@ -78,6 +68,23 @@ export default function ClassMetricsTable({ classes = [] }) {
           </tbody>
         </table>
       </div>
+  )
+
+  // Dentro de una sección desplegable se muestra solo la tabla, sin repetir el encabezado.
+  if (embedded) return table
+
+  return (
+    <GhBox
+      title="Extracción AST por clase / interfaz"
+      subtitle="Métricas L3 individuales y banderas de control (clase anémica e instanceof)"
+      actions={
+        <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#1f9eb3]">
+          {classes.length} entidad(es)
+        </span>
+      }
+      bodyClassName="p-0"
+    >
+      {table}
     </GhBox>
   )
 }

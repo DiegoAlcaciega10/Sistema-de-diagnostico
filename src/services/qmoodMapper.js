@@ -1,4 +1,5 @@
 import { QMOOD_L1, QMOOD_L3 } from '../data/qmood'
+import { normalizeSonarReport } from './sonarMapper'
 
 const PILLAR_META = {
   abstraction: {
@@ -77,9 +78,23 @@ export function mapReportToDiagnosis({ studentId, fileName, report }) {
     usesInstanceof: Boolean(cls.uses_instanceof),
     filePath: cls.file_path,
     instanceofLines: cls.instanceof_lines ?? [],
+    sourceCode: cls.source_code ?? '',
   }))
 
   const evidence = buildClassAstSummary(report.classes)
+  const sourceClass =
+    (report.classes ?? []).find((cls) => cls.uses_instanceof) ??
+    (report.classes ?? []).find((cls) => cls.is_anemic) ??
+    report.classes?.[0]
+  if (sourceClass?.source_code) {
+    evidence.code = sourceClass.source_code
+    evidence.highlightLines = sourceClass.instanceof_lines ?? []
+    evidence.astNodes = [
+      `${sourceClass.kind === 'interface' ? 'interface_declaration' : 'class_declaration'}: ${sourceClass.name}`,
+      ...(sourceClass.is_anemic ? [`anemic_class: ${sourceClass.name}`] : []),
+      ...(sourceClass.uses_instanceof ? [`instanceof_expression: ${sourceClass.name}`] : []),
+    ]
+  }
 
   const pillars = (report.pillars ?? []).map((pillar) => {
     const meta = PILLAR_META[pillar.id] ?? { description: '', threshold: 0.6 }
@@ -138,6 +153,7 @@ export function mapReportToDiagnosis({ studentId, fileName, report }) {
     fileName,
     analyzedAt: (report.analyzed_at ?? new Date().toISOString()).slice(0, 10),
     overallLevel: OVERALL_LEVEL(pillars),
+    sonar: normalizeSonarReport(report.sonar ?? null),
     qmood: {
       l3,
       l2,

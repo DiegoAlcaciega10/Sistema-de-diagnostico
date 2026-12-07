@@ -1,9 +1,9 @@
 import { useId } from 'react'
 
 const levelColors = {
-  Deficiente: '#e11d48',
-  'En desarrollo': '#d97706',
-  Satisfactorio: '#059669',
+  Deficiente: '#be123c',
+  'En desarrollo': '#b45309',
+  Satisfactorio: '#0f766e',
 }
 
 export default function ConcentricArcsChart({ pillars = [], title = 'Dominio por pilar' }) {
@@ -26,13 +26,13 @@ export default function ConcentricArcsChart({ pillars = [], title = 'Dominio por
           <defs>
             {pillars.map((pillar) => (
               <linearGradient key={pillar.id} id={`${gradientBase}-${pillar.id}`} x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor={levelColors[pillar.level] ?? '#5b5ce6'} />
-                <stop offset="100%" stopColor={pillar.level === 'Satisfactorio' ? '#06b6a4' : '#7c5fe8'} />
+                <stop offset="0%" stopColor={levelColors[pillar.level] ?? '#1f9eb3'} />
+                <stop offset="100%" stopColor={pillar.level === 'Satisfactorio' ? '#43d4e8' : '#178294'} />
               </linearGradient>
             ))}
           </defs>
 
-          <circle cx={center} cy={center} r="105" fill="#f7f9fd" />
+          <circle cx={center} cy={center} r="105" fill="#f1f5f9" />
           {pillars.map((pillar, index) => {
             const radius = 92 - index * 18
             const circumference = 2 * Math.PI * radius
@@ -54,10 +54,10 @@ export default function ConcentricArcsChart({ pillars = [], title = 'Dominio por
               </g>
             )
           })}
-          <text x={center} y={center - 2} textAnchor="middle" fontSize="28" fontWeight="800" fill="#10162f">
+          <text x={center} y={center - 2} textAnchor="middle" fontSize="28" fontWeight="800" fill="#061822">
             {Math.round(average * 100)}%
           </text>
-          <text x={center} y={center + 17} textAnchor="middle" fontSize="9" fill="#64748b">
+          <text x={center} y={center + 17} textAnchor="middle" fontSize="9" fill="#10303f">
             promedio QMOOD
           </text>
         </svg>
@@ -65,10 +65,10 @@ export default function ConcentricArcsChart({ pillars = [], title = 'Dominio por
         <ul className="w-full flex-1 space-y-2">
           {pillars.map((pillar) => (
             <li key={pillar.id} className="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
-              <span className="flex items-center gap-2 text-xs text-slate-600">
+              <span className="flex items-center gap-2 text-xs text-[#10303f]/80">
                 <span
                   className="h-2.5 w-2.5 rounded-full ring-2 ring-white"
-                  style={{ backgroundColor: levelColors[pillar.level] ?? '#5b5ce6' }}
+                  style={{ backgroundColor: levelColors[pillar.level] ?? '#1f9eb3' }}
                   aria-hidden="true"
                 />
                 {pillar.name}

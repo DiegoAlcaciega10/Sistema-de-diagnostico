@@ -8,7 +8,7 @@ const pointFor = (index, count, radius, center) => {
 const polygon = (points) => points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
 
 /** Radar de los seis atributos de calidad L1 del modelo QMOOD. */
-export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad L1' }) {
+export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad L1', compact = false }) {
   const center = 130
   const radius = 88
   const axes = QMOOD_L1.length
@@ -20,8 +20,8 @@ export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad L1
   return (
     <figure>
       {title ? <figcaption className="sr-only">{title}</figcaption> : null}
-      <div className="flex flex-col items-center gap-4 sm:flex-row">
-        <svg viewBox="0 0 260 260" className="h-56 w-56 shrink-0" role="img" aria-label={`Atributos L1 de QMOOD. ${summary}`}>
+      <div className={`flex flex-col items-center ${compact ? 'gap-2 sm:flex-row' : 'gap-4 sm:flex-row'}`}>
+        <svg viewBox="0 0 260 260" className={`${compact ? 'h-40 w-40' : 'h-56 w-56'} shrink-0`} role="img" aria-label={`Atributos L1 de QMOOD. ${summary}`}>
           <title>{title}</title>
           <desc>{summary}</desc>
 
@@ -42,8 +42,8 @@ export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad L1
 
           <polygon
             points={polygon(dataPoints)}
-            fill="rgb(79 70 229 / 0.14)"
-            stroke="#4f46e5"
+            fill="rgb(31 158 179 / 0.16)"
+            stroke="#1f9eb3"
             strokeWidth="2"
             strokeLinejoin="round"
           />
@@ -63,7 +63,7 @@ export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad L1
                 fontFamily="JetBrains Mono, monospace"
                 fontSize="8.5"
                 fontWeight="600"
-                fill="#475569"
+                fill="#10303f"
               >
                 {attribute.label}
               </text>
@@ -71,16 +71,16 @@ export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad L1
           })}
         </svg>
 
-        <ul className="w-full flex-1 space-y-2">
+        <ul className={`w-full flex-1 ${compact ? 'space-y-1' : 'space-y-2'}`}>
           {QMOOD_L1.map((attribute) => {
             const val = l1[attribute.id] ?? 0
             return (
-              <li key={attribute.id} className="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5 text-xs last:border-b-0">
-                <span className="flex min-w-0 items-center gap-2 text-slate-600">
+              <li key={attribute.id} className={`flex items-center justify-between gap-2 border-b border-slate-100 text-xs last:border-b-0 ${compact ? 'pb-1' : 'pb-1.5'}`}>
+                <span className="flex min-w-0 items-center gap-2 text-[#10303f]/80">
                   <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: attribute.color }} aria-hidden="true" />
                   <span className="truncate font-medium">{attribute.label}</span>
                 </span>
-                <span className={`font-mono font-semibold ${val < 0 ? 'text-rose-700' : 'text-slate-900'}`}>
+                <span className={`font-mono font-semibold ${val < 0 ? 'text-rose-700' : 'text-[#061822]'}`}>
                   {val > 0 ? '+' : ''}
                   {val.toFixed(2)}
                 </span>

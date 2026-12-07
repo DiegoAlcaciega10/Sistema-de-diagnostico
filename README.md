@@ -26,6 +26,7 @@ Sistema web académico que transforma entregas de código **Java** (`.java` o pr
 
 ### 3. Panel Administrador (`HU-03` a `HU-07`, `HU-19`)
 - **Gestión de cuentas y roles (real):** CRUD de usuarios vía API y control de estado `Activo`/`Inactivo`, con protección que impide desactivar, eliminar o quitarse el rol a la propia sesión.
+- **SonarCloud opcional por entrega:** casilla «Incluir SonarCloud» en la carga; los defectos, vulnerabilidades, olores de código y problemas por línea se guardan y se ven en la pestaña «SonarCloud» del diagnóstico (ver `backend/README.md`).
 - **Monitoreo de servicios (en memoria):** indicadores visuales de API REST, PostgreSQL, SonarQube y Servicio de IA.
 - **Criterios, umbrales y prompts (en memoria, solo lectura).**
 - **Supervisión global (solo lectura)** de los grupos y diagnósticos de ejemplo.

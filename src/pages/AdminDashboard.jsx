@@ -12,8 +12,10 @@ import { useAccounts } from '../hooks/useAccounts'
 export default function AdminDashboard({ store, currentUser, initialTab, selectedGroupId, onSelectGroup }) {
   const [activeTab, setActiveTab] = useState(initialTab ?? 'cuentas')
   const [selectedStudent, setSelectedStudent] = useState(null)
+  const [supervisionScreen, setSupervisionScreen] = useState('overview')
   // Cuentas, grupos y diagnósticos vienen del backend; el administrador ve todos los grupos.
   const accounts = useAccounts()
+  const focusedSupervision = activeTab === 'supervision' && supervisionScreen !== 'overview'
 
   const tabs = [
     { id: 'cuentas', label: 'Cuentas y roles', icon: 'users', count: accounts.accounts.length },
@@ -38,6 +40,7 @@ export default function AdminDashboard({ store, currentUser, initialTab, selecte
       selectedStudent={selectedStudent}
       onSelectStudent={setSelectedStudent}
       onClearStudent={() => setSelectedStudent(null)}
+      onScreenChange={setSupervisionScreen}
     />
     </>
   )
@@ -62,30 +65,44 @@ export default function AdminDashboard({ store, currentUser, initialTab, selecte
     supervision,
   }
 
+  const handleTabChange = (tabId) => {
+    setActiveTab(tabId)
+    setSupervisionScreen('overview')
+    setSelectedStudent(null)
+  }
+
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <PageHeader
-        eyebrow="Panel de administración"
-        title="Gobernanza y"
-        emphasis="supervisión"
-        suffix="del sistema"
-        description="Administre cuentas, supervise servicios, consulte los criterios QMOOD y revise diagnósticos Java sin alterarlos."
-      />
+      {focusedSupervision ? null : (
+        <PageHeader
+          eyebrow="Panel de administración"
+          title="Gobernanza y"
+          emphasis="supervisión"
+          suffix="del sistema"
+          description="Administre cuentas, supervise servicios, consulte los criterios QMOOD y revise diagnósticos Java sin alterarlos."
+        />
+      )}
 
-      <div className="mt-6">
-        <RepoTabsHeader tabs={tabs} activeId={activeTab} onChange={setActiveTab} label="Secciones de administración" />
-        {tabs.map((tab) => (
-          <div
-            key={tab.id}
-            role="tabpanel"
-            id={`panel-${tab.id}`}
-            aria-labelledby={`tab-${tab.id}`}
-            hidden={activeTab !== tab.id}
-            tabIndex={0}
-          >
-            {activeTab === tab.id ? <div className="pt-4">{panels[tab.id]}</div> : null}
-          </div>
-        ))}
+      <div className={focusedSupervision ? '' : 'mt-6'}>
+        {focusedSupervision ? (
+          <div>{supervision}</div>
+        ) : (
+          <>
+            <RepoTabsHeader tabs={tabs} activeId={activeTab} onChange={handleTabChange} label="Secciones de administración" />
+            {tabs.map((tab) => (
+              <div
+                key={tab.id}
+                role="tabpanel"
+                id={`panel-${tab.id}`}
+                aria-labelledby={`tab-${tab.id}`}
+                hidden={activeTab !== tab.id}
+                tabIndex={0}
+              >
+                {activeTab === tab.id ? <div className="pt-4">{panels[tab.id]}</div> : null}
+              </div>
+            ))}
+          </>
+        )}
       </div>
     </main>
   )

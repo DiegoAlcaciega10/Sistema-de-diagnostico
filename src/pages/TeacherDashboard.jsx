@@ -7,6 +7,7 @@ import Button from '../components/ui/Button'
 
 export default function TeacherDashboard({ store, selectedGroupId, onSelectGroup }) {
   const [selectedStudent, setSelectedStudent] = useState(null)
+  const [workspaceScreen, setWorkspaceScreen] = useState('overview')
   const [dialog, setDialog] = useState(null)
 
   // Las operaciones se guardan en el backend; si fallan, el diálogo sigue abierto con el motivo.
@@ -33,20 +34,22 @@ export default function TeacherDashboard({ store, selectedGroupId, onSelectGroup
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <PageHeader
-        eyebrow="Espacio del docente"
-        title="De la entrega de código a la"
-        emphasis="evidencia"
-        description="Gestione grupos NRC, cargue entregables Java (.java / .zip) y explore métricas QMOOD, diagnósticos por pilar, sugerencias opcionales y pensamiento computacional."
-        actions={
-          <Button icon="plus" onClick={() => setDialog({ mode: 'form', group: null })}>
-            Nuevo grupo
-          </Button>
-        }
-      />
+    <main className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${workspaceScreen === 'student' ? 'py-4' : 'py-8'}`}>
+      {workspaceScreen === 'overview' ? (
+        <PageHeader
+          eyebrow="Panel docente"
+          title="Diagnóstico de"
+          emphasis="grupos y entregas"
+          description="Seleccione un grupo NRC, suba las entregas en Java (.java o .zip) y revise el desempeño de cada estudiante."
+          actions={
+            <Button icon="plus" onClick={() => setDialog({ mode: 'form', group: null })}>
+              Nuevo grupo
+            </Button>
+          }
+        />
+      ) : null}
 
-      <div className="mt-6">
+      <div className={workspaceScreen === 'overview' ? 'mt-6' : ''}>
         <WorkspaceStatus status={store.status} error={store.loadError} onRetry={store.reload} />
         <DiagnosisWorkspace
           groups={store.groups}
@@ -62,6 +65,7 @@ export default function TeacherDashboard({ store, selectedGroupId, onSelectGroup
           onEditGroup={(group) => setDialog({ mode: 'form', group })}
           onDeleteGroup={(group) => setDialog({ mode: 'delete', group })}
           onAddUploads={(students) => store.addUploadedDiagnoses(students)}
+          onScreenChange={setWorkspaceScreen}
         />
       </div>
 

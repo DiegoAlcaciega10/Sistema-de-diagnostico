@@ -105,13 +105,13 @@ export const QMOOD_L1 = [
   {
     id: 'reutilizacion',
     label: 'Reutilización',
-    color: '#1d4ed8',
+    color: '#1f9eb3',
     equation: '−0.25·DCC + 0.25·CAM + 0.50·CIS + 0.50·DSC',
   },
   {
     id: 'flexibilidad',
     label: 'Flexibilidad',
-    color: '#c2410c',
+    color: '#178294',
     equation: '0.25·DAM − 0.25·DCC + 0.50·MOA + 0.50·NOP',
   },
   {
@@ -123,28 +123,28 @@ export const QMOOD_L1 = [
   {
     id: 'funcionalidad',
     label: 'Funcionalidad',
-    color: '#2563eb',
+    color: '#43d4e8',
     equation: '0.12·MOA + 0.22·NOP + 0.22·CIS + 0.22·DSC + 0.22·NOH',
   },
   {
     id: 'extensibilidad',
     label: 'Extensibilidad',
-    color: '#d97706',
+    color: '#193b3e',
     equation: '0.50·ANA − 0.50·DCC + 0.50·MFA + 0.50·NOP',
   },
   {
     id: 'efectividad',
     label: 'Efectividad',
-    color: '#e11d48',
+    color: '#0e7490',
     equation: '0.20·ANA + 0.20·DAM + 0.20·MOA + 0.20·MFA + 0.20·NOP',
   },
 ]
 
 export const PILLAR_METRICS = {
-  abstraction: ['cam', 'moa', 'dsc', 'ana'],
-  encapsulation: ['dam', 'dcc', 'mfa', 'cis'],
-  inheritance: ['dsc', 'noh', 'ana', 'mfa'],
-  polymorphism: ['nop', 'mfa', 'cam', 'nom'],
+  abstraction: ['ana', 'cam'],
+  encapsulation: ['dam'],
+  inheritance: ['mfa', 'noh'],
+  polymorphism: ['nop'],
 }
 
 export const PILLAR_L1 = {

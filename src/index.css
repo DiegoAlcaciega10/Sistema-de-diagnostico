@@ -1,30 +1,59 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import 'tailwindcss';
 
 @theme {
   --color-canvas: #ffffff;
-  --color-subtle: #f6f8fa;
-  --color-gh: #d0d7de;
-  --color-slate-50: #f6f8fa;
-  --color-slate-300: #d0d7de;
-  --color-brand: #4f46e5;
-  --color-brand-deep: #4338ca;
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --color-ice: #f8fafc;
+  --color-subtle: #f8fafc;
+  --color-gh: #cbd5e1;
+  --color-ink: #061822;
+  --color-petrol: #10303f;
+  --color-petrol-deep: #061822;
+  --color-accent: #1f9eb3;
+  --color-cyan: #43d4e8;
+  --color-forest: #193b3e;
+  --color-java: #b45309;
+  --color-border: #e2e8f0;
+  --color-brand: #1f9eb3;
+  --color-brand-deep: #178294;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+}
+
+@layer components {
+  .surface {
+    background: rgb(255 255 255 / 0.92);
+    border: 1px solid rgb(226 232 240 / 0.9);
+    border-radius: 0.375rem;
+    box-shadow: 0 1px 2px rgb(6 24 34 / 0.04);
+    backdrop-filter: blur(4px);
+  }
+
+  .card {
+    background: rgb(255 255 255 / 0.92);
+    border: 1px solid rgb(226 232 240 / 0.9);
+    border-radius: 0.375rem;
+    box-shadow: 0 1px 2px rgb(6 24 34 / 0.04);
+    backdrop-filter: blur(4px);
+  }
 }
 
 @layer base {
   html {
-    background: var(--color-canvas);
+    background: #ffffff;
   }
 
   body {
     margin: 0;
     min-height: 100svh;
-    background: var(--color-canvas);
-    color: #0f172a;
+    background-color: #ffffff;
+    background-image:
+      radial-gradient(120% 80% at 50% -12%, rgb(236 254 255 / 0.9) 0%, rgb(236 254 255 / 0) 46%),
+      linear-gradient(180deg, #ffffff 0%, #ffffff 55%, #f8fafc 100%);
+    background-attachment: fixed;
+    color: #061822;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   h1,
@@ -32,6 +61,12 @@
   h3,
   h4 {
     font-family: var(--font-sans);
+    color: #061822;
+  }
+
+  ::selection {
+    background: rgb(67 212 232 / 0.35);
+    color: #061822;
   }
 
   :focus-visible {
@@ -45,8 +80,8 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background: rgb(15 23 42 / 0.5);
-  backdrop-filter: blur(2px);
+  background: rgb(6 24 34 / 0.55);
+  backdrop-filter: blur(3px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -60,7 +95,7 @@ dialog.modal-window[open] {
   border: 0 solid;
   overflow: clip;
   border-radius: 1e5px;
-  background: #e8ebef;
+  background: #e8eef2;
   inline-size: 100%;
   block-size: 0.5rem;
 }
@@ -70,13 +105,13 @@ dialog.modal-window[open] {
 }
 
 .progress-editorial::-webkit-progress-value {
-  background: var(--color-brand);
+  background: linear-gradient(90deg, #1f9eb3, #43d4e8);
   border-radius: 1e5px;
   transition: inline-size 0.3s ease;
 }
 
 .progress-editorial::-moz-progress-bar {
-  background: var(--color-brand);
+  background: linear-gradient(90deg, #1f9eb3, #43d4e8);
   border-radius: 1e5px;
   transition: inline-size 0.3s ease;
 }
@@ -88,6 +123,11 @@ dialog.modal-window[open] {
   container-type: inline-size;
 }
 
+.diagnosis-table-wrapper--no-scroll {
+  overflow: visible;
+  max-block-size: none;
+}
+
 .diagnosis-table {
   border-collapse: separate;
   border-spacing: 0;
@@ -95,26 +135,33 @@ dialog.modal-window[open] {
   font-size: 0.8125rem;
 }
 
+.diagnosis-table--compact thead th,
+.diagnosis-table--compact tbody th,
+.diagnosis-table--compact tbody td {
+  padding: 0.55rem 0.5rem;
+}
+
 .diagnosis-table thead {
   position: sticky;
   inset-block-start: 0;
   z-index: 2;
-  background: #f6f8fa;
+  background: #f1f5f9;
 }
 
 .diagnosis-table thead th {
   padding: 0.65rem 1rem;
   text-align: left;
   font-weight: 600;
-  color: #475569;
+  letter-spacing: 0.02em;
+  color: #10303f;
   white-space: nowrap;
-  border-block-end: 1px solid #d0d7de;
+  border-block-end: 1px solid #e2e8f0;
 }
 
 .diagnosis-table tbody th,
 .diagnosis-table tbody td {
   padding: 0.65rem 1rem;
-  border-block-end: 1px solid #eaeef2;
+  border-block-end: 1px solid #eef2f6;
   white-space: nowrap;
 }
 
@@ -125,6 +172,60 @@ dialog.modal-window[open] {
   background: #ffffff;
   text-align: left;
   font-weight: 600;
+}
+
+.diagnosis-table tbody tr:hover td,
+.diagnosis-table tbody tr:hover th {
+  background-color: rgb(236 254 255 / 0.45);
+}
+
+.diagnosis-table-wrapper--no-scroll .diagnosis-table tbody th {
+  position: static;
+}
+
+@container (max-width: 960px) {
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table,
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table thead,
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table tbody,
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table tr,
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table th,
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table td {
+    display: block;
+  }
+
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table thead {
+    display: none;
+  }
+
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table tr {
+    margin-block-end: 0.75rem;
+    padding: 0.4rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.375rem;
+    background: #ffffff;
+  }
+
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table tbody th {
+    position: static;
+    background: transparent;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.3rem 0.75rem;
+    white-space: normal;
+  }
+
+  .diagnosis-table-wrapper--no-scroll .diagnosis-table tbody td::before {
+    content: attr(data-label) ': ';
+    color: #64748b;
+    font-size: 0.7rem;
+    flex: none;
+  }
 }
 
 @container (max-width: 620px) {
@@ -144,7 +245,7 @@ dialog.modal-window[open] {
   .diagnosis-table tr {
     margin-block-end: 0.75rem;
     padding: 0.4rem;
-    border: 1px solid #d0d7de;
+    border: 1px solid #e2e8f0;
     border-radius: 0.375rem;
     background: #ffffff;
   }
@@ -169,5 +270,17 @@ dialog.modal-window[open] {
     color: #64748b;
     font-size: 0.7rem;
     flex: none;
+  }
+}
+
+/* Accesibilidad: respeta a quien pide menos movimiento en su sistema (WCAG 2.3.3). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
