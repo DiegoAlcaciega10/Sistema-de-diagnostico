@@ -2,8 +2,8 @@ import Icon from './Icon'
 
 const tones = {
   institutional: {
-    wrapper: 'border-indigo-200 bg-indigo-50/60',
-    accent: 'border-indigo-500 text-indigo-700',
+    wrapper: 'border-slate-200 bg-slate-50/70',
+    accent: 'border-[#061822] text-[#10303f]',
     icon: 'shield',
   },
   estimation: {
@@ -12,18 +12,18 @@ const tones = {
     icon: 'info',
   },
   interpretation: {
-    wrapper: 'border-sky-200 bg-sky-50',
-    accent: 'border-sky-500 text-sky-800',
+    wrapper: 'border-cyan-200 bg-cyan-50/60',
+    accent: 'border-[#1f9eb3] text-[#10303f]',
     icon: 'brain',
   },
   readonly: {
-    wrapper: 'border-slate-300 bg-slate-50',
-    accent: 'border-slate-400 text-slate-600',
+    wrapper: 'border-slate-200 bg-slate-50',
+    accent: 'border-slate-300 text-[#10303f]/70',
     icon: 'eye',
   },
   optional: {
-    wrapper: 'border-emerald-200 bg-emerald-50/70',
-    accent: 'border-emerald-500 text-emerald-800',
+    wrapper: 'border-teal-200 bg-teal-50/70',
+    accent: 'border-[#0f766e] text-[#0f766e]',
     icon: 'sparkles',
   },
 }
@@ -34,8 +34,8 @@ export default function MethodologicalBanner({ tone = 'institutional', title, ch
   return (
     <section className={`flex gap-3 rounded-md border border-l-4 p-3.5 ${config.wrapper} ${config.accent} ${className}`}>
       <Icon name={config.icon} className="mt-0.5 h-4 w-4 shrink-0" />
-      <div className="text-xs leading-relaxed text-slate-600">
-        <p className="font-semibold text-slate-800">{title}</p>
+      <div className="text-xs leading-relaxed text-[#10303f]">
+        <p className="font-semibold text-[#061822]">{title}</p>
         {children ? <div className="mt-1">{children}</div> : null}
       </div>
     </section>

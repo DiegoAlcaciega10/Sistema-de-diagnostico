@@ -29,10 +29,10 @@ export default function TeacherDashboard({ store, currentUser, selectedGroupId, 
     <main className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${workspaceScreen === 'student' ? 'py-4' : 'py-8'}`}>
       {workspaceScreen === 'overview' ? (
         <PageHeader
-          eyebrow="Espacio del docente"
-          title="De la entrega de código a la"
-          emphasis="evidencia"
-          description="Gestione grupos NRC, cargue entregables Java (.java / .zip) y consulte primero el resumen general. El diagnóstico individual se abre en una pantalla aparte para mantener el contexto."
+          eyebrow="Panel docente"
+          title="Diagnóstico de"
+          emphasis="grupos y entregas"
+          description="Seleccione un grupo NRC, suba las entregas en Java (.java o .zip) y revise el desempeño de cada estudiante."
           actions={
             <Button icon="plus" onClick={() => setDialog({ mode: 'form', group: null })}>
               Nuevo grupo

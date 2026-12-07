@@ -1,9 +1,9 @@
 import { useId } from 'react'
 
 const levelColors = {
-  Deficiente: '#e11d48',
-  'En desarrollo': '#d97706',
-  Satisfactorio: '#059669',
+  Deficiente: '#be123c',
+  'En desarrollo': '#b45309',
+  Satisfactorio: '#0f766e',
 }
 
 const hexPoints = (centerX, centerY, radius) =>
@@ -40,8 +40,8 @@ export default function HexagonalNodesChart({ dimensions = [], title = 'Dimensio
         <desc>{summary}</desc>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#5b5ce6" />
-            <stop offset="100%" stopColor="#06b6a4" />
+            <stop offset="0%" stopColor="#1f9eb3" />
+            <stop offset="100%" stopColor="#43d4e8" />
           </linearGradient>
         </defs>
 
@@ -64,11 +64,11 @@ export default function HexagonalNodesChart({ dimensions = [], title = 'Dimensio
 
         {dimensions.map((dimension, index) => {
           const position = positions[index]
-          const fill = levelColors[dimension.level] ?? '#94a3b8'
+          const fill = levelColors[dimension.level] ?? '#64748b'
           return (
             <g key={dimension.name}>
               <title>{`${dimension.name}: ${dimension.level ?? 'sin estimación'}. ${dimension.evidence ?? ''}`}</title>
-              <circle cx={position.x} cy={position.y} r="48" fill="#f7f9fd" />
+              <circle cx={position.x} cy={position.y} r="48" fill="#f1f5f9" />
               <polygon
                 points={hexPoints(position.x, position.y, 40)}
                 fill={fill}
@@ -77,10 +77,10 @@ export default function HexagonalNodesChart({ dimensions = [], title = 'Dimensio
                 strokeWidth="2.5"
               />
               <circle cx={position.x} cy={position.y} r="6" fill={fill} />
-              <text x={position.x} y={position.y - 58} textAnchor="middle" fontSize="10" fontWeight="700" fill="#10162f">
+              <text x={position.x} y={position.y - 58} textAnchor="middle" fontSize="10" fontWeight="700" fill="#061822">
                 {shortLabels[dimension.name] ?? dimension.name.slice(0, 14)}
               </text>
-              <text x={position.x} y={position.y + 62} textAnchor="middle" fontSize="9" fill="#64748b">
+              <text x={position.x} y={position.y + 62} textAnchor="middle" fontSize="9" fill="#10303f">
                 {dimension.level ?? '—'}
               </text>
             </g>

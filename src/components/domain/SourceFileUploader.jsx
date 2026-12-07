@@ -75,7 +75,7 @@ export default function SourceFileUploader({ group, onComplete }) {
       title="Carga de trabajos Java"
       subtitle={`Grupo NRC ${group.nrc} · ${group.subject}`}
       actions={
-        <span className="rounded-full border border-slate-300 bg-white px-2 py-0.5 font-mono text-[10px] text-slate-500">
+        <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] text-[#1f9eb3]">
           {validator.entries.length} archivo(s)
         </span>
       }
@@ -99,14 +99,14 @@ export default function SourceFileUploader({ group, onComplete }) {
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
         className={`mt-4 rounded-md border-2 border-dashed px-5 py-8 text-center transition-colors ${
-          dragging ? 'border-brand bg-indigo-50/70' : 'border-slate-300 bg-slate-50 hover:border-slate-400'
+          dragging ? 'border-[#1f9eb3] bg-cyan-50/70' : 'border-slate-300 bg-slate-50/60 hover:border-[#1f9eb3]/60'
         }`}
       >
-        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-white text-brand">
+        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-[#1f9eb3]">
           <Icon name="upload" className="h-5 w-5" />
         </span>
-        <p className="mt-3 text-sm font-semibold text-slate-900">Arrastre aquí los entregables</p>
-        <p className="mt-1 text-xs text-slate-500">Carga múltiple · .java o .zip · sin enlaces externos</p>
+        <p className="mt-3 text-sm font-semibold text-[#061822]">Arrastre aquí los entregables</p>
+        <p className="mt-1 text-xs text-[#10303f]/60">Carga múltiple · .java o .zip · sin enlaces externos</p>
         <input
           ref={inputRef}
           type="file"
@@ -125,7 +125,7 @@ export default function SourceFileUploader({ group, onComplete }) {
       </div>
 
       {validator.errors.length > 0 ? (
-        <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3" role="alert">
+        <div className="mt-4 rounded-md border border-rose-200 bg-rose-50 p-3" role="alert">
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-2 text-xs font-bold text-rose-800">
               <Icon name="circleAlert" className="h-4 w-4" />
@@ -154,15 +154,15 @@ export default function SourceFileUploader({ group, onComplete }) {
       {validator.entries.length > 0 ? (
         <ul className="mt-4 space-y-2">
           {validator.entries.map((entry) => (
-            <li key={entry.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-300 bg-white p-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-brand">
+            <li key={entry.id} className="flex flex-wrap items-center gap-3 rounded-md border border-slate-200 bg-white/[0.92] p-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-cyan-50 text-[#1f9eb3]">
                 <Icon name={entry.file.name.toLowerCase().endsWith('.zip') ? 'archive' : 'java'} className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-mono text-[11px] font-semibold text-ink">{entry.file.name}</p>
-                <p className="text-[10px] text-slate-500">{formatSize(entry.file.size)}</p>
+                <p className="text-[10px] text-[#10303f]/60">{formatSize(entry.file.size)}</p>
               </div>
-              <label className="flex items-center gap-2 text-[11px] text-slate-500">
+              <label className="flex items-center gap-2 text-[11px] text-[#10303f]/60">
                 Estudiante
                 <input
                   type="text"
@@ -170,14 +170,14 @@ export default function SourceFileUploader({ group, onComplete }) {
                   onChange={(event) => validator.updateStudentName(entry.id, event.target.value)}
                   placeholder="Nombre completo"
                   aria-label={`Nombre del estudiante para ${entry.file.name}`}
-                  className="w-44 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+                  className="w-44 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs text-[#061822] focus:border-[#1f9eb3] focus:outline-none focus:ring-2 focus:ring-[#1f9eb3]/15"
                 />
               </label>
               <button
                 type="button"
                 onClick={() => validator.removeEntry(entry.id)}
                 aria-label={`Quitar ${entry.file.name}`}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
+                className="rounded-md p-1.5 text-[#10303f]/60 hover:bg-rose-50 hover:text-rose-700"
               >
                 <Icon name="close" className="h-4 w-4" />
               </button>
@@ -186,7 +186,7 @@ export default function SourceFileUploader({ group, onComplete }) {
         </ul>
       ) : null}
 
-      <div className="mt-6 border-t border-slate-300/70 pt-5">
+      <div className="mt-6 border-t border-slate-200/80 pt-5">
         <ChevronPipeline
           steps={PIPELINE_STEPS}
           activeIndex={activeStep}
@@ -216,13 +216,13 @@ export default function SourceFileUploader({ group, onComplete }) {
             max="100"
             aria-label="Progreso del análisis de entregables"
           />
-          <span className="font-mono text-xs font-bold text-brand">{progress}%</span>
+          <span className="font-mono text-xs font-bold text-[#1f9eb3]">{progress}%</span>
           <Button icon="sparkles" onClick={handleAnalyze} disabled={!validator.isReady || analyzing}>
             {analyzing ? 'Analizando AST + SonarCloud…' : 'Analizar entregables'}
           </Button>
         </div>
         {!validator.isReady && validator.entries.length > 0 ? (
-          <p className="mt-2 text-[11px] text-slate-500">Asigne el nombre del estudiante a cada archivo para continuar.</p>
+          <p className="mt-2 text-[11px] text-[#10303f]/60">Asigne el nombre del estudiante a cada archivo para continuar.</p>
         ) : null}
       </div>
     </GhBox>

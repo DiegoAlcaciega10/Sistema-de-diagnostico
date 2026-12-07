@@ -29,17 +29,17 @@ export default function ChevronPipeline({
         <desc>{summary}</desc>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#5b5ce6" />
-            <stop offset="100%" stopColor="#06b6a4" />
+            <stop offset="0%" stopColor="#1f9eb3" />
+            <stop offset="100%" stopColor="#43d4e8" />
           </linearGradient>
         </defs>
         {steps.map((step, index) => {
           const x = index * stepWidth
           const done = doneIds.includes(step.id)
           const active = activeIndex === index
-          const fill = done ? `url(#${gradientId})` : active ? '#eef0ff' : '#ffffff'
-          const stroke = done ? '#5b5ce6' : active ? '#5b5ce6' : '#dce3ef'
-          const textFill = done ? '#ffffff' : '#312e81'
+          const fill = done ? `url(#${gradientId})` : active ? '#ecfeff' : '#ffffff'
+          const stroke = done ? '#1f9eb3' : active ? '#1f9eb3' : '#e2e8f0'
+          const textFill = done ? '#ffffff' : '#061822'
           const path = `M ${x} 4 H ${x + stepWidth - arrow} L ${x + stepWidth} ${height / 2} L ${
             x + stepWidth - arrow
           } ${height - 4} H ${x} L ${x + arrow} ${height / 2} Z`
@@ -51,7 +51,7 @@ export default function ChevronPipeline({
                 {`${index + 1}. ${step.shortLabel ?? step.label}`}
               </text>
               {!compact && step.detail ? (
-                <text x={x + arrow + 8} y="40" fontSize="9" fill={done ? '#e0e7ff' : '#64748b'}>
+                <text x={x + arrow + 8} y="40" fontSize="9" fill={done ? '#ecfeff' : '#10303f'}>
                   {step.detail.length > 24 ? `${step.detail.slice(0, 23)}…` : step.detail}
                 </text>
               ) : null}

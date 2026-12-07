@@ -52,7 +52,7 @@ function AstNodesList({ astNodes = [] }) {
         return (
           <span
             key={`${text}-${index}`}
-            className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-mono text-[11px] font-medium text-brand"
+            className="rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 font-mono text-[11px] font-medium text-[#1f9eb3]"
           >
             {text}
           </span>
@@ -64,7 +64,7 @@ function AstNodesList({ astNodes = [] }) {
 
 function EntitySummaryList({ classes = [] }) {
   if (classes.length === 0) {
-    return <p className="text-xs text-slate-500">Sin entidades adicionales registradas.</p>
+    return <p className="text-xs text-[#10303f]/70">Sin entidades adicionales registradas.</p>
   }
   return (
     <ul className="space-y-1.5">
@@ -73,11 +73,11 @@ function EntitySummaryList({ classes = [] }) {
           key={cls.name}
           className="flex items-center justify-between gap-2 rounded border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
         >
-          <span className="truncate font-mono font-semibold text-slate-900">
+          <span className="truncate font-mono font-semibold text-[#061822]">
             {cls.name}
-            <span className="ml-1.5 font-normal text-slate-500">({cls.kind ?? 'class'})</span>
+            <span className="ml-1.5 font-normal text-[#10303f]/60">({cls.kind ?? 'class'})</span>
           </span>
-          <span className="shrink-0 font-mono text-[11px] text-slate-600">
+          <span className="shrink-0 font-mono text-[11px] text-[#10303f]/70">
             NOM {cls.nom ?? 0} · DAM {Number(cls.dam ?? 0).toFixed(2)} · NOP {cls.nop ?? 0}
           </span>
         </li>
@@ -105,14 +105,14 @@ export default function StudentDiagnosisDetail({ student, group, diagnosis, read
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-300 pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand">
+          <p className="text-[11px] font-light uppercase tracking-[0.18em] text-[#10303f]">
             Diagnóstico individual · NRC {group.nrc}
           </p>
-          <h2 className="mt-0.5 text-xl font-semibold text-slate-900">{student.name}</h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Entregable <code className="font-mono text-brand">{diagnosis.fileName}</code> · Analizado el{' '}
+          <h2 className="mt-0.5 text-xl font-light uppercase tracking-[0.04em] text-[#061822]">{student.name}</h2>
+          <p className="mt-1 text-xs text-[#10303f]/70">
+            Entregable <code className="font-mono text-[#1f9eb3]">{diagnosis.fileName}</code> · Analizado el{' '}
             <span className="font-mono">{diagnosis.analyzedAt}</span>
           </p>
         </div>
@@ -155,7 +155,7 @@ export default function StudentDiagnosisDetail({ student, group, diagnosis, read
                 max={OQI_REFERENCE}
                 label="OQI · Calidad total"
                 hint="Suma directa de los 6 atributos L1."
-                color="#4f46e5"
+                color="#1f9eb3"
                 compact
               />
               <IndexGaugeChart
@@ -163,7 +163,7 @@ export default function StudentDiagnosisDetail({ student, group, diagnosis, read
                 max={11}
                 label="TDPI · Diseño normalizado"
                 hint="Suma de 11 métricas L3 normalizadas."
-                color="#0d9488"
+                color="#43d4e8"
                 compact
               />
             </GhBox>
@@ -202,7 +202,7 @@ export default function StudentDiagnosisDetail({ student, group, diagnosis, read
                   >
                     {evidence.astNodes?.length > 0 ? (
                       <div>
-                        <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#10303f]/60">
                           Nodos AST detectados
                         </p>
                         <AstNodesList astNodes={evidence.astNodes} />
@@ -211,7 +211,7 @@ export default function StudentDiagnosisDetail({ student, group, diagnosis, read
 
                     {qmood.classes?.length > 0 ? (
                       <div className="border-t border-slate-200 pt-3">
-                        <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#10303f]/60">
                           Resumen rápido por entidad
                         </p>
                         <EntitySummaryList classes={qmood.classes} />
@@ -276,8 +276,8 @@ export default function StudentDiagnosisDetail({ student, group, diagnosis, read
                   className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5"
                 >
                   <div className="min-w-0">
-                    <dt className="truncate text-xs font-semibold text-slate-900">{pillar.name}</dt>
-                    <dd className="mt-0.5 font-mono text-[11px] font-semibold text-brand">
+                    <dt className="truncate text-xs font-semibold text-[#061822]">{pillar.name}</dt>
+                    <dd className="mt-0.5 font-mono text-[11px] font-semibold text-[#1f9eb3]">
                       {((pillar.score ?? 0) * 10).toFixed(1)} / 10
                     </dd>
                   </div>

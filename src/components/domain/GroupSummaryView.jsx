@@ -105,11 +105,11 @@ export default function GroupSummaryView({
 
         <GhBox title="Aún no hay diagnósticos" subtitle={`NRC ${group.nrc} · ${group.subject}`} bodyClassName="p-0">
           <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-brand">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-cyan-50 text-[#1f9eb3]">
               <Icon name="fileText" className="h-5 w-5" />
             </span>
-            <h3 className="mt-4 text-sm font-semibold text-slate-900">Este grupo todavía no tiene entregables analizados</h3>
-            <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-500">
+            <h3 className="mt-4 text-sm font-semibold text-[#061822]">Este grupo todavía no tiene entregables analizados</h3>
+            <p className="mt-1 max-w-md text-xs leading-relaxed text-[#10303f]/70">
               Cargue archivos <code className="font-mono">.java</code> o proyectos <code className="font-mono">.zip</code>{' '}
               para construir el resumen general del grupo. Los diagnósticos individuales se abrirán desde la tabla,
               en una pantalla aparte.
@@ -138,7 +138,7 @@ export default function GroupSummaryView({
           title="Índices QMOOD del grupo"
           subtitle="Promedio OQI y TDPI sobre las entregas analizadas"
           actions={
-            <span className="rounded border border-slate-300 bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-slate-600">
+            <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-[#1f9eb3]">
               {groupQmood.alertCount} alerta(s)
             </span>
           }
@@ -149,7 +149,7 @@ export default function GroupSummaryView({
             max={OQI_REFERENCE}
             label="OQI Promedio"
             hint="Suma directa de los 6 atributos de calidad L1."
-            color="#4f46e5"
+            color="#1f9eb3"
             compact
           />
           <div className="border-t border-slate-200 pt-4">
@@ -158,7 +158,7 @@ export default function GroupSummaryView({
               max={11}
               label="TDPI Promedio"
               hint="Suma de 11 métricas L3 normalizadas en [0, 11]."
-              color="#0d9488"
+              color="#43d4e8"
               compact
             />
           </div>
@@ -189,9 +189,9 @@ export default function GroupSummaryView({
         title="Estudiantes del grupo"
         subtitle="Seleccione un estudiante para inspeccionar sus métricas QMOOD L3/L1, clases AST y evidencias."
         bodyClassName="p-0"
-        footer={<p className="text-[11px] text-slate-500">{filteredRows.length} de {rows.length} diagnósticos visibles</p>}
+        footer={<p className="text-[11px] text-[#10303f]/60">{filteredRows.length} de {rows.length} diagnósticos visibles</p>}
       >
-        <div className="border-b border-slate-300 bg-white p-4">
+        <div className="border-b border-slate-200 bg-white p-4">
           <DiagnosisFilters filters={filters} onChange={setFilters} />
         </div>
         <div
@@ -223,22 +223,22 @@ export default function GroupSummaryView({
                     <button
                       type="button"
                       onClick={() => onOpenStudent?.(student)}
-                      className="block max-w-[180px] truncate text-left text-xs font-semibold text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand"
+                      className="block max-w-[180px] truncate text-left text-xs font-semibold text-[#1f9eb3] underline decoration-[#1f9eb3]/30 underline-offset-2 hover:decoration-[#1f9eb3]"
                       title={student.name}
                     >
                       {student.name}
                     </button>
                     <span
-                      className="block max-w-[180px] truncate font-mono text-[10px] font-normal text-slate-500"
+                      className="block max-w-[180px] truncate font-mono text-[10px] font-normal text-[#10303f]/60"
                       title={diagnosis.fileName}
                     >
                       {diagnosis.fileName}
                     </span>
                   </th>
-                  <td data-label="OQI" className="font-mono text-xs font-semibold text-slate-900">
+                  <td data-label="OQI" className="font-mono text-xs font-semibold text-[#061822]">
                     {(diagnosis.qmood?.oqi ?? 0).toFixed(2)}
                   </td>
-                  <td data-label="TDPI" className="font-mono text-xs font-semibold text-teal-700">
+                  <td data-label="TDPI" className="font-mono text-xs font-semibold text-[#1f9eb3]">
                     {(diagnosis.qmood?.tdpi ?? 0).toFixed(2)}
                   </td>
                   {PILLARS.map((pillar) => {
@@ -269,7 +269,7 @@ export default function GroupSummaryView({
             </tbody>
           </table>
           {filteredRows.length === 0 ? (
-            <p className="p-6 text-center text-sm text-slate-500">No hay diagnósticos que coincidan con los filtros.</p>
+            <p className="p-6 text-center text-sm text-[#10303f]/70">No hay diagnósticos que coincidan con los filtros.</p>
           ) : null}
         </div>
       </GhBox>

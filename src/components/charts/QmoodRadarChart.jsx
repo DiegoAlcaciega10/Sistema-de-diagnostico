@@ -42,8 +42,8 @@ export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad L1
 
           <polygon
             points={polygon(dataPoints)}
-            fill="rgb(79 70 229 / 0.14)"
-            stroke="#4f46e5"
+            fill="rgb(31 158 179 / 0.16)"
+            stroke="#1f9eb3"
             strokeWidth="2"
             strokeLinejoin="round"
           />
@@ -63,7 +63,7 @@ export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad L1
                 fontFamily="JetBrains Mono, monospace"
                 fontSize="8.5"
                 fontWeight="600"
-                fill="#475569"
+                fill="#10303f"
               >
                 {attribute.label}
               </text>
@@ -76,11 +76,11 @@ export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad L1
             const val = l1[attribute.id] ?? 0
             return (
               <li key={attribute.id} className={`flex items-center justify-between gap-2 border-b border-slate-100 text-xs last:border-b-0 ${compact ? 'pb-1' : 'pb-1.5'}`}>
-                <span className="flex min-w-0 items-center gap-2 text-slate-600">
+                <span className="flex min-w-0 items-center gap-2 text-[#10303f]/80">
                   <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: attribute.color }} aria-hidden="true" />
                   <span className="truncate font-medium">{attribute.label}</span>
                 </span>
-                <span className={`font-mono font-semibold ${val < 0 ? 'text-rose-700' : 'text-slate-900'}`}>
+                <span className={`font-mono font-semibold ${val < 0 ? 'text-rose-700' : 'text-[#061822]'}`}>
                   {val > 0 ? '+' : ''}
                   {val.toFixed(2)}
                 </span>
