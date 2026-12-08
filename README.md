@@ -63,33 +63,69 @@ mi-app/
 
 ---
 
-## Requisitos e instalación
+## Requisitos e instalación en otra computadora (Windows / PowerShell)
 
-- **Node.js** (compatible con Vite 8) y **npm**.
-- **Python 3.10+** y **PostgreSQL** para el backend.
+### 1. Requisitos previos
+- **Git**
+- **Node.js 20+** y **npm**
+- **Python 3.11+**
+- **PostgreSQL** corriendo en `localhost:5432` con la base de datos **`Sistema-de-diagnostico`** creada (en pgAdmin o `psql`).
+- **SonarScanner CLI** instalado y agregado al **`PATH`** del sistema *(necesario para usar el análisis complementario con SonarCloud)*:
+  1. Descarga **SonarScanner CLI** para Windows desde [docs.sonarsource.com/sonarcloud/advanced-setup/ci-based-analysis/sonarscanner-cli](https://docs.sonarsource.com/sonarcloud/advanced-setup/ci-based-analysis/sonarscanner-cli/) y descomprímelo (por ejemplo en `C:\sonar-scanner`).
+  2. Agrega la carpeta **`bin`** (ej. `C:\sonar-scanner\bin`) a la variable de entorno **`PATH`** del sistema en Windows (*Editar las variables de entorno del sistema → Variables de entorno → Path → Nuevo*).
+  3. Abre una nueva terminal y verifica que funcione:
+     ```powershell
+     sonar-scanner --version
+     ```
+  > Si prefieres no agregarlo al `PATH`, también puedes indicar la ruta completa al ejecutable en `SONAR_SCANNER_BIN` dentro de `backend/.env` (ej. `C:\sonar-scanner\bin\sonar-scanner.bat`).
 
-### Frontend
+---
 
+### 2. Clonar el proyecto y configurar `.env`
 ```powershell
-npm install
-copy .env.example .env.local   # ajuste VITE_API_URL (por defecto http://localhost:8000)
-npm run dev                    # http://localhost:5173
-npm run build                  # build de producción en dist/
-npm run preview
-npm run lint
+git clone <URL_DEL_REPOSITORIO>
+cd mi-app
 ```
+1. Coloca el archivo `.env` compartido por el equipo dentro de **`backend/.env`** (o crea uno a partir de `backend/.env.example`).
+2. Ajusta **`DATABASE_URL`** en `backend/.env` con el usuario y la contraseña de tu PostgreSQL local:
+   ```env
+   DATABASE_URL=postgresql://USUARIO:CONTRASENA@localhost:5432/Sistema-de-diagnostico
+   ```
+3. Verifica que `SONAR_TOKEN`, `SONAR_ORG`, `SONAR_PROJECT_KEY` y `GEMINI_API_KEY` estén configurados si vas a usar SonarCloud y sugerencias con Gemini.
+   > **Importante:** nunca subas `backend/.env` a GitHub (ya está excluido en `backend/.gitignore`).
 
-### Backend
+---
 
+### 3. Configurar e iniciar el Backend (Terminal 1)
 ```powershell
 cd backend
 python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
-copy .env.example .env         # complete DATABASE_URL y JWT_SECRETO
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 python -m app.cli migrar
 python -m app.cli crear-usuario --nombre "Administrador" --correo admin@espe.edu.ec --rol administrador
-fastapi dev app/main.py        # http://localhost:8000 · docs en /docs
+python -m app.cli crear-usuario --nombre "Docente" --correo docente@espe.edu.ec --rol docente
+uvicorn app.main:app --reload
 ```
+- Comprobación: abre `http://localhost:8000/api/salud` — debe responder `{"estado":"ok","base_datos":true}`.
+- Documentación interactiva de la API: `http://localhost:8000/docs`.
+
+> **Si PowerShell bloquea `Activate.ps1`**, ejecuta los comandos directamente con el Python del entorno virtual:
+> ```powershell
+> .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+> .\.venv\Scripts\python.exe -m app.cli migrar
+> .\.venv\Scripts\uvicorn.exe app.main:app --reload
+> ```
+
+---
+
+### 4. Instalar e iniciar el Frontend (Terminal 2)
+Desde la carpeta raíz `mi-app/`:
+```powershell
+npm install
+npm run dev
+```
+- Abre **`http://localhost:5173`** en el navegador e inicia sesión con las cuentas creadas en el paso anterior.
+- Otros comandos útiles: `npm run build` (compilación en `dist/`), `npm run preview` y `npm run lint`.
 
 Consulte `backend/README.md` para el detalle de rutas, reglas de acceso y ejecución de pruebas (`pytest`).
