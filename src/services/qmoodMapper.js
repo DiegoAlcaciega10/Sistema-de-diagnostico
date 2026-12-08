@@ -148,6 +148,23 @@ export function mapReportToDiagnosis({ studentId, fileName, report }) {
    evidenceRef: pillar.metrics.map((m) => `${m.name}: ${m.value}`).join(' · '),
   }))
 
+ const aiFeedback = report.ai_feedback ?? null
+ const geminiSuggestions =
+  aiFeedback?.status === 'ok' && Array.isArray(aiFeedback.suggestions) && aiFeedback.suggestions.length > 0
+   ? aiFeedback.suggestions.map((item, idx) => ({
+      id: item.id ?? `ia-sug-${idx + 1}`,
+      pillar: item.pillar ?? 'General',
+      title: item.title ?? '',
+      detail: item.detail ?? '',
+      evidenceRef: item.evidence_ref ?? item.evidenceRef ?? '',
+     }))
+   : null
+
+ const geminiCt =
+  aiFeedback?.status === 'ok' && Array.isArray(aiFeedback.ct_dimensions) && aiFeedback.ct_dimensions.length > 0
+   ? aiFeedback.ct_dimensions
+   : report.ct_dimensions ?? []
+
  return {
   id: `dia-${studentId}`,
   studentId,
@@ -166,12 +183,16 @@ export function mapReportToDiagnosis({ studentId, fileName, report }) {
   },
   pillars,
   aiSuggestions: {
-   promptVersion: 'AST-QMOOD-v1',
-   items: [...alertSuggestions, ...lowestPillars],
+   promptVersion: aiFeedback?.prompt_version ?? 'AST-QMOOD-v1',
+   aiStatus: aiFeedback?.status ?? 'not_run',
+   aiError: aiFeedback?.error ?? '',
+   items: geminiSuggestions ?? [...alertSuggestions, ...lowestPillars],
   },
   computationalThinking: {
-   promptVersion: 'PC-QMOOD-v1',
-   dimensions: (report.ct_dimensions ?? []).map((dim) => ({
+   promptVersion: aiFeedback?.prompt_version ?? 'PC-QMOOD-v1',
+   aiStatus: aiFeedback?.status ?? 'not_run',
+   aiError: aiFeedback?.error ?? '',
+   dimensions: geminiCt.map((dim) => ({
     name: dim.name,
     level: dim.level,
     evidence: dim.evidence,

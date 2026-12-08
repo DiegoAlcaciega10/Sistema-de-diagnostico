@@ -170,7 +170,8 @@ def subir_entrega(
     """
     nombre, contenido = _leer_carga(archivo)
     sonar = config.sonar if include_sonar else None
-    return analisis.analizar_y_guardar(conexion, usuario, grupo_id, estudiante, nombre, contenido, sonar)
+    gemini = config.gemini if config.gemini.api_key else None
+    return analisis.analizar_y_guardar(conexion, usuario, grupo_id, estudiante, nombre, contenido, sonar, gemini)
 
 
 @router.get("/entregas/{entrega_id}/archivos", response_model=list[ArchivoFuente], tags=["análisis"])
@@ -188,4 +189,5 @@ def analizar_sin_guardar(
 ) -> dict[str, Any]:
     """Devuelve el reporte QMOOD de un archivo sin guardarlo (vista previa). Requiere sesión."""
     nombre, contenido = _leer_carga(archivo)
-    return analisis.analizar(nombre, contenido, config.sonar if include_sonar else None).reporte
+    gemini = config.gemini if config.gemini.api_key else None
+    return analisis.analizar(nombre, contenido, config.sonar if include_sonar else None, gemini).reporte

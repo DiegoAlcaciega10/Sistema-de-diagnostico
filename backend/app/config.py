@@ -105,12 +105,28 @@ class ConfiguracionSonar:
 
 
 @dataclass(frozen=True)
+class ConfiguracionGemini:
+    """Parámetros de integración con Google Gemini para sugerencias pedagógicas."""
+
+    api_key: str = ""
+    model: str = "gemini-3.5-flash-lite"
+    timeout_segundos: float = 30.0
+
+    @classmethod
+    def desde_entorno(cls) -> ConfiguracionGemini:
+        api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+        model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+        return cls(api_key=api_key, model=model)
+
+
+@dataclass(frozen=True)
 class Configuracion:
     url_base_datos: str
     secreto_jwt: str
     minutos_validez_token: int = 480
     origenes_cors: tuple[str, ...] = ("http://localhost:5173",)
     sonar: ConfiguracionSonar = field(default_factory=ConfiguracionSonar)
+    gemini: ConfiguracionGemini = field(default_factory=ConfiguracionGemini)
 
     @classmethod
     def desde_entorno(cls) -> Configuracion:
@@ -136,4 +152,5 @@ class Configuracion:
             minutos_validez_token=int(minutos),
             origenes_cors=origenes,
             sonar=ConfiguracionSonar.desde_entorno(),
+            gemini=ConfiguracionGemini.desde_entorno(),
         )

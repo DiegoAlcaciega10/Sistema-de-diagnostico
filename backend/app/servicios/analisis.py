@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from app.config import ConfiguracionSonar
+from app.config import ConfiguracionGemini, ConfiguracionSonar
 from app.db import Conexion, Fila
 from app.repositorios import analisis as repo_analisis
 from app.repositorios import grupos as repo_grupos
@@ -89,8 +89,13 @@ def analizar_con_sonar(archivos: list[tuple[str, str]], config: ConfiguracionSon
         return asyncio.run(analyze_with_sonarcloud(str(raiz), uuid.uuid4().hex[:12], config))
 
 
-def analizar(nombre: str, contenido: bytes, sonar: ConfiguracionSonar | None = None) -> Resultado:
-    """Valida la entrega y ejecuta el parser, el motor QMOOD y, si se pide, SonarQube Cloud."""
+def analizar(
+    nombre: str,
+    contenido: bytes,
+    sonar: ConfiguracionSonar | None = None,
+    gemini: ConfiguracionGemini | None = None,
+) -> Resultado:
+    """Valida la entrega y ejecuta el parser, QMOOD, Gemini (si hay clave) y SonarCloud opcional."""
     # Importación diferida: tree-sitter solo se carga cuando hay algo que analizar.
     from qmood_java_analyzer import ArchivoRechazado, JavaParser, QmoodEngine
     from qmood_java_analyzer.java_parser import _decode_bytes
@@ -110,6 +115,13 @@ def analizar(nombre: str, contenido: bytes, sonar: ConfiguracionSonar | None = N
     archivos = [(ruta, _decode_bytes(datos)) for ruta, datos in crudos]
     bundle = JavaParser().parse_in_memory(archivos, source_name=nombre)
     reporte = QmoodEngine().compute(bundle).model_dump(mode="json")
+    if gemini is not None:
+        from app.servicios.gemini_service import generar_feedback_ia
+
+        feedback = generar_feedback_ia(reporte, gemini)
+        reporte["ai_feedback"] = feedback
+        if feedback.get("status") == "ok" and feedback.get("ct_dimensions"):
+            reporte["ct_dimensions"] = feedback["ct_dimensions"]
     if sonar is not None:
         reporte["sonar"] = analizar_con_sonar(archivos, sonar)
     return Resultado(reporte=reporte, tipo=tipo, archivos=archivos)
@@ -123,13 +135,14 @@ def analizar_y_guardar(
     nombre_archivo: str,
     contenido: bytes,
     sonar: ConfiguracionSonar | None = None,
+    gemini: ConfiguracionGemini | None = None,
 ) -> dict[str, Any]:
     """Analiza la entrega y la guarda con su resultado para el estudiante (se crea si no existe)."""
     servicio_grupos.grupo_visible(conexion, usuario, grupo_id, para_modificar=True)
     nombre_estudiante = " ".join(nombre_estudiante.split())
     if not nombre_estudiante:
         raise ErrorServicio(422, "Indique el nombre del estudiante.")
-    resultado = analizar(nombre_archivo, contenido, sonar)  # fuera de la transacción: puede tardar
+    resultado = analizar(nombre_archivo, contenido, sonar, gemini)  # fuera de la transacción: puede tardar
     with conexion.transaction():
         estudiante = repo_grupos.estudiante_por_nombre(conexion, grupo_id, nombre_estudiante)
         entrega_id = repo_analisis.guardar_entrega(

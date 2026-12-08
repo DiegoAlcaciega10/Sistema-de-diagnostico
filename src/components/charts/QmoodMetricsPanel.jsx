@@ -5,28 +5,19 @@ export default function QmoodMetricsPanel({ l3 = {}, normalized = {}, title = 'I
   return (
     <section aria-label={title}>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {QMOOD_L3.map((metric, index) => {
+        {QMOOD_L3.map((metric) => {
           const value = l3[metric.id] ?? 0
           const percent = Math.round((normalized[metric.id] ?? 0) * 100)
-          const isTinted = index % 2 === 1
           return (
             <div
               key={metric.id}
-              className={`rounded-xl border px-3.5 py-3 ${
-                isTinted
-                  ? 'border-sky-300/70 bg-sky-100/75'
-                  : 'border-slate-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
-              }`}
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate text-xs font-semibold text-[#0A0A0A]" title={metric.label}>
                   {metric.name}
                 </span>
-                <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-xs font-bold text-[#2952FF] tabular-nums ${
-                    isTinted ? 'bg-white' : 'bg-[#F0F9FF]'
-                  }`}
-                >
+                <span className="shrink-0 rounded-full bg-[#F0F9FF] px-2 py-0.5 font-mono text-xs font-bold text-[#2952FF] tabular-nums">
                   {metric.format === 'ratio' ? value.toFixed(2) : Math.round(value)}
                 </span>
               </div>
