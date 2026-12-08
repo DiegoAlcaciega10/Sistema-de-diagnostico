@@ -1,5 +1,6 @@
-// Cliente HTTP del backend (FastAPI). La URL se configura con VITE_API_URL en .env.local.
-const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/$/, '')
+// Cliente HTTP del backend (FastAPI). Si VITE_API_URL está vacío, usa rutas relativas /api
+// que Vite redirige a http://localhost:8000 (permite exponer toda la app por un solo túnel).
+const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 const LOGIN_PATH = '/api/auth/login'
 const LOGOUT_PATH = '/api/auth/logout'
 const DEFAULT_TIMEOUT_MS = 15000
