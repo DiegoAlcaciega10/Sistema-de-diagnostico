@@ -54,7 +54,27 @@ class Sesion(BaseModel):
 
 class Salud(BaseModel):
     estado: Literal["ok", "degradado"]
+    api: bool = True
     base_datos: bool
+    latencia_bd_ms: float | None = None
+    gemini_configurado: bool = False
+    sonar_configurado: bool = False
+    estado_num: int = 1
+    bd_num: int = 1
+    gemini_num: int = 0
+    sonar_num: int = 0
+    latencia_api_ms: float = 0.0
+    latencia_max_ms: float = 0.0
+    latencia_gemini_ms: float = 0.0
+    latencia_sonar_ms: float = 0.0
+    memoria_mb: float = 0.0
+    cpu_pct: float = 0.0
+    peticiones_total: int = 0
+    errores_http: int = 0
+    errores_gemini: int = 0
+    errores_sonar: int = 0
+    uptime_min: float = 0.0
+    verificado_en: datetime | None = None
 
 
 PATRON_NRC = r"^[A-Za-z0-9]{1,10}$"

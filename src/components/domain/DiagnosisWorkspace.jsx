@@ -97,7 +97,18 @@ export default function DiagnosisWorkspace({
  // Recibe los estudiantes ya guardados por POST /api/grupos/{id}/entregas.
  const handleUploadComplete = (savedStudents, { remaining = 0 } = {}) => {
   const result = onAddUploads?.(savedStudents)
-  const analyzed = result?.newStudents?.length ?? savedStudents.length
+  const uploadedStudents = result?.newStudents ?? []
+  const analyzed = uploadedStudents.length || savedStudents.length
+
+  // Si se subió un único estudiante sin errores, abrir directamente su diagnóstico individual.
+  if (remaining === 0 && uploadedStudents.length === 1) {
+   setNotice('')
+   setPendingUploads(0)
+   onSelectStudent(uploadedStudents[0])
+   changeScreen('student')
+   return
+  }
+
   setNotice(
    `Se analizaron y guardaron ${analyzed} entregable(s). Ya aparecen en la tabla de estudiantes; abra uno para ver su diagnóstico.`,
   )

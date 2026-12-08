@@ -15,11 +15,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from typing import Any
 
 import httpx
 
 from app.config import ConfiguracionGemini
+from app.servicios.salud_monitor import monitor_salud
 
 GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 VERSION_PROMPT = "gemini-diagnostico-v1"
@@ -146,20 +148,20 @@ def _construir_payload_pc_sin_metricas(reporte: dict[str, Any]) -> dict[str, Any
 
 RETRY_STATUS_CODES = {429, 500, 502, 503, 504}
 FALLBACK_MODELS = (
-    "gemini-3.5-flash-lite",
     "gemini-3.5-flash",
-    "gemini-flash-lite-latest",
+    "gemini-3.5-flash-lite",
     "gemini-flash-latest",
+    "gemini-flash-lite-latest",
 )
-MAX_REINTENTOS = 2
+TIMEOUT_POR_INTENTO_SEG = 20.0
 
 
 async def _llamar_gemini_json(
     client: httpx.AsyncClient,
     config: ConfiguracionGemini,
     prompt_text: str,
-) -> dict[str, Any]:
-    """Invoca Gemini exigiendo JSON estructurado con reintentos y respaldo entre modelos."""
+) -> tuple[dict[str, Any], str]:
+    """Invoca Gemini exigiendo JSON estructurado con respaldo automático entre modelos ante 503/429/timeout."""
     modelos_a_probar = [config.model] + [m for m in FALLBACK_MODELS if m != config.model]
     body = {
         "contents": [{"role": "user", "parts": [{"text": prompt_text}]}],
@@ -170,22 +172,32 @@ async def _llamar_gemini_json(
     }
 
     resp: httpx.Response | None = None
+    modelo_usado = config.model
+    ultimo_error_red: str | None = None
+
     for modelo in modelos_a_probar:
         url = GEMINI_ENDPOINT.format(model=modelo)
-        for intento in range(MAX_REINTENTOS):
+        modelo_usado = modelo
+        try:
             resp = await client.post(url, params={"key": config.api_key}, json=body)
-            if resp.status_code < 400:
-                break
-            if resp.status_code in RETRY_STATUS_CODES and intento < MAX_REINTENTOS - 1:
-                await asyncio.sleep(1.0)
-                continue
+        except httpx.TimeoutException as exc:
+            ultimo_error_red = f"Tiempo de espera agotado al consultar {modelo} ({type(exc).__name__})."
+            resp = None
+            continue
+        except httpx.HTTPError as exc:
+            ultimo_error_red = f"Error de conexión con {modelo}: {exc or type(exc).__name__}"
+            resp = None
+            continue
+
+        if resp.status_code < 400:
             break
-        if resp is not None and resp.status_code < 400:
-            break
-        if resp is not None and resp.status_code not in (*RETRY_STATUS_CODES, 404):
+        if resp.status_code not in (*RETRY_STATUS_CODES, 404):
             break
 
-    assert resp is not None
+    if resp is None:
+        raise RuntimeError(
+            ultimo_error_red or "No se pudo conectar con los servidores de Gemini (tiempo de espera agotado)."
+        )
     if resp.status_code == 503:
         raise RuntimeError(
             "Los servidores de Gemini están temporalmente saturados (alta demanda). Intenta de nuevo en unos segundos."
@@ -205,7 +217,7 @@ async def _llamar_gemini_json(
     texto = "".join(str(p.get("text", "")) for p in partes).strip()
     if not texto:
         raise RuntimeError("Gemini devolvió una respuesta vacía.")
-    return json.loads(texto)
+    return json.loads(texto), modelo_usado
 
 
 def _normalizar_sugerencias(raw: Any) -> list[dict[str, str]]:
@@ -279,28 +291,35 @@ async def generar_feedback_ia_async(
         _construir_payload_pc_sin_metricas(reporte), ensure_ascii=False, indent=2
     )
 
+    inicio = time.perf_counter()
+    timeout_intento = min(config.timeout_segundos, TIMEOUT_POR_INTENTO_SEG)
     try:
-        async with httpx.AsyncClient(timeout=config.timeout_segundos) as client:
-            res_pilares, res_pc = await asyncio.gather(
+        async with httpx.AsyncClient(timeout=timeout_intento) as client:
+            (res_pilares, modelo_pilares), (res_pc, _modelo_pc) = await asyncio.gather(
                 _llamar_gemini_json(client, config, prompt_pilares),
                 _llamar_gemini_json(client, config, prompt_pc),
             )
         sugerencias = _normalizar_sugerencias(res_pilares.get("suggestions"))
         ct_dims = _normalizar_ct(res_pc.get("ct_dimensions"), reporte.get("ct_dimensions", []))
+        duracion_ms = (time.perf_counter() - inicio) * 1000.0
+        monitor_salud.registrar_gemini(ok=True, duracion_ms=duracion_ms)
         return {
             "status": "ok",
-            "model": config.model,
+            "model": modelo_pilares,
             "prompt_version": VERSION_PROMPT,
             "error": None,
             "suggestions": sugerencias,
             "ct_dimensions": ct_dims,
         }
     except Exception as exc:  # noqa: BLE001 - nunca interrumpe el diagnóstico principal
+        duracion_ms = (time.perf_counter() - inicio) * 1000.0
+        monitor_salud.registrar_gemini(ok=False, duracion_ms=duracion_ms)
+        mensaje_error = str(exc).strip() or f"Error al consultar Gemini ({type(exc).__name__})."
         return {
             "status": "unavailable",
             "model": config.model,
             "prompt_version": VERSION_PROMPT,
-            "error": str(exc),
+            "error": mensaje_error,
             "suggestions": [],
             "ct_dimensions": [],
         }

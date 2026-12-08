@@ -109,13 +109,13 @@ class ConfiguracionGemini:
     """Parámetros de integración con Google Gemini para sugerencias pedagógicas."""
 
     api_key: str = ""
-    model: str = "gemini-3.5-flash-lite"
+    model: str = "gemini-3.5-flash"
     timeout_segundos: float = 30.0
 
     @classmethod
     def desde_entorno(cls) -> ConfiguracionGemini:
         api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-        model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+        model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash").strip() or "gemini-3.5-flash"
         return cls(api_key=api_key, model=model)
 
 

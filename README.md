@@ -59,6 +59,7 @@ mi-app/
     app/               rutas, servicios, repositorios, SQL
     qmood_java_analyzer/  parser AST + motor QMOOD
     tests/             pruebas
+  grafana/             dashboard JSON listo para importar en Grafana OSS
 ```
 
 ---
@@ -127,5 +128,47 @@ npm run dev
 ```
 - Abre **`http://localhost:5173`** en el navegador e inicia sesión con las cuentas creadas en el paso anterior.
 - Otros comandos útiles: `npm run build` (compilación en `dist/`), `npm run preview` y `npm run lint`.
+
+---
+
+### 5. Instalar y usar Grafana para monitorear la salud del sistema *(opcional)*
+
+El proyecto incluye telemetría ligera en el backend (`/api/salud` y `/api/salud/historial`) y un dashboard listo para importar en **`grafana/salud-sistema-dashboard.json`**. No requiere Prometheus ni contenedores Docker.
+
+#### Paso 1: Instalar Grafana OSS en Windows
+- Descarga el instalador **Grafana OSS para Windows (.msi)** desde [grafana.com/grafana/download](https://grafana.com/grafana/download?platform=windows) y ejecútalo (se instala como servicio de Windows en el puerto `3000`).
+- Alternativamente, con `winget`:
+  ```powershell
+  winget install GrafanaLabs.Grafana.OSS
+  ```
+- Abre **`http://localhost:3000`** en el navegador.
+  - Usuario y contraseña iniciales: **`admin`** / **`admin`** (puedes cambiarla o pulsar *Skip*).
+
+#### Paso 2: Instalar y conectar el plugin Infinity
+1. En el menú lateral de Grafana ve a **Administration → Plugins and data → Plugins**.
+2. Busca **`Infinity`** (`yesoreyeram-infinity-datasource`) y haz clic en **Install**.
+3. Ve a **Connections → Data sources → Add data source**, selecciona **Infinity** y pulsa **Save & test** *(no necesitas cambiar ninguna opción)*.
+
+#### Paso 3: Importar el dashboard del sistema
+1. Asegúrate de que el backend esté corriendo en `http://localhost:8000`.
+2. En Grafana ve a **Dashboards → New → Import**.
+3. Haz clic en **Upload dashboard JSON file** y selecciona el archivo **`grafana/salud-sistema-dashboard.json`** de este repositorio.
+4. En el selector de fuente de datos elige **Infinity** y haz clic en **Import**.
+
+#### Paso 4: Abrir Grafana desde la aplicación
+- En la pantalla principal de la app encontrarás el botón **«Salud del sistema»**, que abre `http://localhost:3000` en una nueva pestaña.
+- Si tu Grafana corre en otro puerto o quieres enlazar directamente a la URL exacta del dashboard importado, crea un archivo `.env` en la raíz `mi-app/` (basado en `.env.example`) con:
+  ```env
+  VITE_GRAFANA_URL=http://localhost:3000/d/salud-sistema-qmood/salud-del-sistema-qmood-lab
+  ```
+
+#### Qué monitorea el dashboard (actualización cada 5 s)
+- **Memoria / CPU** y medidores circulares de uso actual del proceso backend.
+- **Latencia API y PostgreSQL** y barras apiladas de **tiempos de respuesta** (BD, promedio API y pico máximo).
+- **Solicitudes del servidor por módulo** (`autenticación`, `grupos`, `análisis`, `otros`).
+- **Errores (HTTP / IA / Sonar):** sube automáticamente ante errores HTTP ≥ 400 o fallos reales al consultar Gemini o SonarCloud.
+- **Estado de servicios:** muestra en verde (`100%`) o rojo (`0%`) el estado real de **API**, **PostgreSQL**, **Gemini** y **SonarCloud**.
+
+---
 
 Consulte `backend/README.md` para el detalle de rutas, reglas de acceso y ejecución de pruebas (`pytest`).

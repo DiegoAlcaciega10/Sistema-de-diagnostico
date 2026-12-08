@@ -11,6 +11,7 @@ import asyncio
 import hashlib
 import io
 import tempfile
+import time
 import uuid
 import zipfile
 from dataclasses import dataclass
@@ -123,7 +124,17 @@ def analizar(
         if feedback.get("status") == "ok" and feedback.get("ct_dimensions"):
             reporte["ct_dimensions"] = feedback["ct_dimensions"]
     if sonar is not None:
-        reporte["sonar"] = analizar_con_sonar(archivos, sonar)
+        from app.servicios.salud_monitor import monitor_salud
+
+        inicio_sonar = time.perf_counter()
+        resultado_sonar = analizar_con_sonar(archivos, sonar)
+        reporte["sonar"] = resultado_sonar
+        if sonar.token and sonar.organization:
+            duracion_sonar_ms = (time.perf_counter() - inicio_sonar) * 1000.0
+            monitor_salud.registrar_sonar(
+                ok=resultado_sonar.get("status") == "ok",
+                duracion_ms=duracion_sonar_ms,
+            )
     return Resultado(reporte=reporte, tipo=tipo, archivos=archivos)
 
 

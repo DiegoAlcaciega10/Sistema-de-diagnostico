@@ -137,3 +137,80 @@ def test_gemini_genera_sugerencias_y_ct_con_mock(monkeypatch: Any) -> None:
     assert res["suggestions"][0]["pillar"] == "Abstracción"
     assert len(res["ct_dimensions"]) == 1
     assert res["ct_dimensions"][0]["level"] == "En desarrollo"
+
+
+def test_gemini_fallback_ante_timeout_y_reporte_en_monitor_salud(monkeypatch: Any) -> None:
+    from app.servicios.salud_monitor import monitor_salud
+
+    llamadas: list[str] = []
+
+    class FakeTimeoutThenOkClient:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            pass
+
+        async def __aenter__(self) -> FakeTimeoutThenOkClient:
+            return self
+
+        async def __aexit__(self, *args: Any) -> None:
+            return None
+
+        async def post(self, url: str, *args: Any, **kwargs: Any) -> httpx.Response:
+            llamadas.append(url)
+            if "gemini-3.5-flash-lite" in url:
+                raise httpx.ReadTimeout("")
+            payload = (
+                {"suggestions": [{"id": "ia-1", "pillar": "Abstracción", "title": "Mejorar", "detail": "Detalle"}]}
+                if "pilares" in json.dumps(kwargs.get("json", {})).lower()
+                else {"ct_dimensions": [{"id": "decomposition", "name": "Descomposición", "level": "En desarrollo", "evidence": "Bien", "reference": "Seguir"}]}
+            )
+            return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": json.dumps(payload)}]}}]})
+
+    monkeypatch.setattr(gemini_service.httpx, "AsyncClient", FakeTimeoutThenOkClient)
+    res = gemini_service.generar_feedback_ia(
+        _reporte_ejemplo(),
+        ConfiguracionGemini(api_key="clave-falsa-test", model="gemini-3.5-flash-lite"),
+    )
+    assert res["status"] == "ok"
+    assert res["model"] == "gemini-3.5-flash"
+    assert any("gemini-3.5-flash-lite" in u for u in llamadas)
+    assert any("gemini-3.5-flash:" in u for u in llamadas)
+
+    punto_ok = monitor_salud.registrar_muestra(
+        base_datos=True, latencia_bd_ms=1.0, gemini_configurado=True, sonar_configurado=True
+    )
+    assert punto_ok["gemini_num"] == 1
+
+
+def test_gemini_fallo_total_refleja_en_monitor_salud(monkeypatch: Any) -> None:
+    from app.servicios.salud_monitor import monitor_salud
+
+    class FakeAlwaysTimeoutClient:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            pass
+
+        async def __aenter__(self) -> FakeAlwaysTimeoutClient:
+            return self
+
+        async def __aexit__(self, *args: Any) -> None:
+            return None
+
+        async def post(self, url: str, *args: Any, **kwargs: Any) -> httpx.Response:
+            raise httpx.ReadTimeout("")
+
+    monkeypatch.setattr(gemini_service.httpx, "AsyncClient", FakeAlwaysTimeoutClient)
+    errores_antes = monitor_salud.registrar_muestra(
+        base_datos=True, latencia_bd_ms=1.0, gemini_configurado=True, sonar_configurado=True
+    )["errores_gemini"]
+
+    res = gemini_service.generar_feedback_ia(
+        _reporte_ejemplo(),
+        ConfiguracionGemini(api_key="clave-falsa-test", model="gemini-3.5-flash-lite"),
+    )
+    assert res["status"] == "unavailable"
+    assert res["error"]  # nunca vacío
+
+    punto_fail = monitor_salud.registrar_muestra(
+        base_datos=True, latencia_bd_ms=1.0, gemini_configurado=True, sonar_configurado=True
+    )
+    assert punto_fail["gemini_num"] == 0
+    assert punto_fail["errores_gemini"] == errores_antes + 1

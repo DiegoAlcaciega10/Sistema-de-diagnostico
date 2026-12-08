@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+from datetime import datetime, timezone
 from typing import Annotated, Any
 
 from fastapi import APIRouter, File, Form, Query, Response, UploadFile, status
@@ -24,19 +26,91 @@ from app.api.esquemas import (
 from app.db import Fila
 from app.servicios import analisis, autenticacion, grupos, usuarios
 from app.servicios.errores import ErrorServicio
+from app.servicios.salud_monitor import monitor_salud
 
 router = APIRouter(prefix="/api")
 
 
 @router.get("/salud", response_model=Salud, tags=["sistema"])
-def salud(conexion: ConexionDep) -> Salud | JSONResponse:
-    """Comprueba que el backend se comunica con PostgreSQL."""
+def salud(conexion: ConexionDep, config: ConfigDep) -> Salud | JSONResponse:
+    """Comprueba el estado de la API, PostgreSQL y la disponibilidad de integraciones."""
+    ahora = datetime.now(timezone.utc)
+    gemini_ok = bool(config.gemini.api_key)
+    sonar_ok = bool(config.sonar.token and config.sonar.organization)
+    inicio = time.perf_counter()
     try:
         conexion.execute("SELECT 1")
     except Exception:  # noqa: BLE001 - el chequeo informa el estado sin propagar el error.
-        contenido = Salud(estado="degradado", base_datos=False).model_dump()
+        punto = monitor_salud.registrar_muestra(
+            base_datos=False,
+            latencia_bd_ms=None,
+            gemini_configurado=gemini_ok,
+            sonar_configurado=sonar_ok,
+        )
+        contenido = Salud(
+            estado="degradado",
+            api=True,
+            base_datos=False,
+            latencia_bd_ms=None,
+            gemini_configurado=gemini_ok,
+            sonar_configurado=sonar_ok,
+            estado_num=0,
+            bd_num=0,
+            gemini_num=punto["gemini_num"],
+            sonar_num=punto["sonar_num"],
+            latencia_api_ms=punto["latencia_api_ms"],
+            latencia_max_ms=punto["latencia_max_ms"],
+            latencia_gemini_ms=punto["latencia_gemini_ms"],
+            latencia_sonar_ms=punto["latencia_sonar_ms"],
+            memoria_mb=punto["memoria_mb"],
+            cpu_pct=punto["cpu_pct"],
+            peticiones_total=punto["peticiones_total"],
+            errores_http=punto["errores_http"],
+            errores_gemini=punto["errores_gemini"],
+            errores_sonar=punto["errores_sonar"],
+            uptime_min=punto["uptime_min"],
+            verificado_en=ahora,
+        ).model_dump(mode="json")
         return JSONResponse(contenido, status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
-    return Salud(estado="ok", base_datos=True)
+
+    latencia_ms = round((time.perf_counter() - inicio) * 1000, 2)
+    punto = monitor_salud.registrar_muestra(
+        base_datos=True,
+        latencia_bd_ms=latencia_ms,
+        gemini_configurado=gemini_ok,
+        sonar_configurado=sonar_ok,
+    )
+    return Salud(
+        estado="ok",
+        api=True,
+        base_datos=True,
+        latencia_bd_ms=latencia_ms,
+        gemini_configurado=gemini_ok,
+        sonar_configurado=sonar_ok,
+        estado_num=1,
+        bd_num=1,
+        gemini_num=punto["gemini_num"],
+        sonar_num=punto["sonar_num"],
+        latencia_api_ms=punto["latencia_api_ms"],
+        latencia_max_ms=punto["latencia_max_ms"],
+        latencia_gemini_ms=punto["latencia_gemini_ms"],
+        latencia_sonar_ms=punto["latencia_sonar_ms"],
+        memoria_mb=punto["memoria_mb"],
+        cpu_pct=punto["cpu_pct"],
+        peticiones_total=punto["peticiones_total"],
+        errores_http=punto["errores_http"],
+        errores_gemini=punto["errores_gemini"],
+        errores_sonar=punto["errores_sonar"],
+        uptime_min=punto["uptime_min"],
+        verificado_en=ahora,
+    )
+
+
+@router.get("/salud/historial", tags=["sistema"])
+def salud_historial(conexion: ConexionDep, config: ConfigDep) -> list[dict[str, Any]]:
+    """Devuelve la serie temporal de salud del sistema para las gráficas de Grafana."""
+    salud(conexion, config)
+    return monitor_salud.historial()
 
 
 @router.post("/auth/login", response_model=Sesion, tags=["autenticación"])

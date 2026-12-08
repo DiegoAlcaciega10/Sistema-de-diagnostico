@@ -1,6 +1,8 @@
 import Button from '../components/ui/Button'
 import Icon from '../components/ui/Icon'
 
+const GRAFANA_URL = (import.meta.env.VITE_GRAFANA_URL ?? 'http://localhost:3000').trim()
+
 const PILLAR_CARDS = [
   {
     id: 'abstraction',
@@ -55,10 +57,20 @@ export default function LandingPage({ onNavigate, isAuthenticated = false, onOpe
         <p className="mx-auto mt-4 max-w-xl text-base font-normal leading-7 text-[#52525B] sm:text-lg">
           Sube entregas en Java y obtén una lectura clara del diseño orientado a objetos para acompañar a tus estudiantes.
         </p>
-        <div className="mt-7 flex justify-center">
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <Button icon="chevronRight" iconPosition="right" onClick={handleEnter}>
             {isAuthenticated ? 'Ir a mi panel' : 'Acceder al sistema'}
           </Button>
+          <a
+            href={GRAFANA_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-tactile inline-flex items-center justify-center gap-2 rounded-full border border-[rgba(10,10,10,0.16)] bg-white px-5 py-2.5 text-[13px] font-semibold text-[#0A0A0A] hover:border-[#2952FF] hover:text-[#2952FF]"
+          >
+            <Icon name="activity" className="h-4 w-4 text-[#2952FF]" />
+            Salud del sistema
+            <Icon name="external" className="h-3.5 w-3.5 opacity-60" />
+          </a>
         </div>
       </section>
 

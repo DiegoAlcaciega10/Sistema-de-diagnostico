@@ -5,7 +5,10 @@ Desarrollo: ``fastapi dev app/main.py`` (o ``uvicorn app.main:app --reload``) de
 
 from __future__ import annotations
 
-from fastapi import FastAPI, Request
+import time
+from typing import Awaitable, Callable
+
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -13,6 +16,7 @@ from app.api.rutas import router
 from app.config import Configuracion, cargar_archivo_env
 from app.db import AbridorConexiones, abridor_psycopg
 from app.servicios.errores import ErrorServicio
+from app.servicios.salud_monitor import monitor_salud
 
 
 async def _manejar_error_servicio(_: Request, exc: Exception) -> JSONResponse:
@@ -32,6 +36,19 @@ def crear_app(config: Configuracion, abrir_conexion: AbridorConexiones | None = 
         allow_headers=["Authorization", "Content-Type"],
     )
     app.add_exception_handler(ErrorServicio, _manejar_error_servicio)
+
+    @app.middleware("http")
+    async def _registrar_salud_http(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        inicio = time.perf_counter()
+        response = await call_next(request)
+        if not request.url.path.startswith("/api/salud"):
+            duracion_ms = (time.perf_counter() - inicio) * 1000
+            monitor_salud.registrar_peticion(response.status_code, duracion_ms, request.url.path)
+        return response
+
     app.include_router(router)
     return app
 
