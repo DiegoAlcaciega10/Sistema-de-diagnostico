@@ -68,7 +68,7 @@ export default function HeroSlider() {
         <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-brand/80">
           Principios de diseño
         </span>
-        <span className="font-mono text-[10px] text-[#10303f]/60">
+        <span className="font-mono text-[10px] text-slate-500">
           {String(index + 1).padStart(2, '0')} / {String(QUOTES.length).padStart(2, '0')}
         </span>
       </div>
@@ -81,17 +81,17 @@ export default function HeroSlider() {
         </p>
         <footer className="mt-5 flex items-center justify-between gap-3">
           <span className="min-w-0">
-            <span className="block truncate font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[#061822]">
+            <span className="block truncate font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-slate-900">
               {quote.author}
             </span>
-            <span className="block truncate text-[11px] text-[#10303f]/60">{quote.context}</span>
+            <span className="block truncate text-[11px] text-slate-500">{quote.context}</span>
           </span>
           <span className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={() => go(index - 1)}
               aria-label="Cita anterior"
-              className="rounded-md border border-border/70 bg-surface/60 p-1.5 text-[#10303f]/70 transition hover:border-brand/60 hover:text-brand"
+              className="rounded-md border border-border/70 bg-surface/60 p-1.5 text-slate-500 transition hover:border-brand/60 hover:text-brand"
             >
               <Icon name="chevronLeft" className="h-3.5 w-3.5" />
             </button>
@@ -99,7 +99,7 @@ export default function HeroSlider() {
               type="button"
               onClick={() => go(index + 1)}
               aria-label="Cita siguiente"
-              className="rounded-md border border-border/70 bg-surface/60 p-1.5 text-[#10303f]/70 transition hover:border-brand/60 hover:text-brand"
+              className="rounded-md border border-border/70 bg-surface/60 p-1.5 text-slate-500 transition hover:border-brand/60 hover:text-brand"
             >
               <Icon name="chevronRight" className="h-3.5 w-3.5" />
             </button>

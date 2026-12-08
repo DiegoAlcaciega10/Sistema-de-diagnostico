@@ -4,7 +4,7 @@ import Modal from '../ui/Modal'
 
 const emptyForm = { nrc: '', subject: '', period: '2026-A' }
 const inputClass =
-  'w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-[#061822] focus:border-[#1f9eb3] focus:outline-none focus:ring-2 focus:ring-[#1f9eb3]/15'
+  'w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15'
 
 export default function GroupEditor({ dialog, group, onClose, onSave, onDelete }) {
   const [form, setForm] = useState(() =>
@@ -52,7 +52,7 @@ export default function GroupEditor({ dialog, group, onClose, onSave, onDelete }
         }
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="text-xs font-semibold text-[#10303f]/70">
+          <label className="text-xs font-semibold text-slate-500">
             Código NRC
             <input
               autoFocus
@@ -62,7 +62,7 @@ export default function GroupEditor({ dialog, group, onClose, onSave, onDelete }
               placeholder="4521"
             />
           </label>
-          <label className="text-xs font-semibold text-[#10303f]/70">
+          <label className="text-xs font-semibold text-slate-500">
             Período
             <select
               className={`${inputClass} mt-1.5`}
@@ -74,7 +74,7 @@ export default function GroupEditor({ dialog, group, onClose, onSave, onDelete }
             </select>
           </label>
         </div>
-        <label className="mt-4 block text-xs font-semibold text-[#10303f]/70">
+        <label className="mt-4 block text-xs font-semibold text-slate-500">
           Asignatura
           <input
             className={`${inputClass} mt-1.5`}
@@ -111,8 +111,8 @@ export default function GroupEditor({ dialog, group, onClose, onSave, onDelete }
             {error}
           </p>
         ) : null}
-        <p className="text-sm text-[#10303f]/70">
-          ¿Eliminar el NRC <strong className="text-[#061822]">{group?.nrc}</strong> · {group?.subject}?
+        <p className="text-sm text-slate-500">
+          ¿Eliminar el NRC <strong className="text-slate-900">{group?.nrc}</strong> · {group?.subject}?
         </p>
       </Modal>
     </>

@@ -46,15 +46,15 @@ export default function Modal({ isOpen, onClose, title, description, children, f
         if (pressedOutside.current && isOutside(event, dialogRef.current)) onClose()
         pressedOutside.current = false
       }}
-      className={`modal-window m-auto w-[calc(100%-2rem)] rounded-md border border-slate-200 bg-white p-0 text-[#061822] shadow-2xl ${sizes[size]}`}
+      className={`modal-window m-auto w-[calc(100%-2rem)] rounded-md border border-slate-300 bg-white p-0 text-slate-900 shadow-2xl ${sizes[size]}`}
     >
-      <div className="flex items-start justify-between gap-4 border-b border-slate-200 bg-[#f8fafc] px-5 py-4">
+      <div className="flex items-start justify-between gap-4 border-b border-slate-300 bg-slate-50 px-5 py-4">
         <div>
-          <h2 id={titleId} className="text-base font-semibold text-[#061822]">
+          <h2 id={titleId} className="text-base font-semibold text-slate-900">
             {title}
           </h2>
           {description ? (
-            <p id={descriptionId} className="mt-1 text-xs text-[#10303f]/70">
+            <p id={descriptionId} className="mt-1 text-xs text-slate-600/70">
               {description}
             </p>
           ) : null}
@@ -63,7 +63,7 @@ export default function Modal({ isOpen, onClose, title, description, children, f
           type="button"
           onClick={onClose}
           aria-label="Cerrar ventana"
-          className="rounded-md p-1.5 text-[#10303f]/60 transition-colors hover:bg-cyan-50 hover:text-[#1f9eb3]"
+          className="rounded-md p-1.5 text-slate-600/60 transition-colors hover:bg-indigo-50 hover:text-brand"
         >
           <Icon name="close" />
         </button>
@@ -72,7 +72,7 @@ export default function Modal({ isOpen, onClose, title, description, children, f
       <div className="max-h-[60dvh] overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
 
       {footer ? (
-        <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-[#f8fafc] px-5 py-3">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-slate-300 bg-slate-50 px-5 py-3">
           {footer}
         </div>
       ) : null}

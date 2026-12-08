@@ -40,13 +40,13 @@ export default function CodeLineViewer({
     explicit.has(lineNumber) || evidencePattern.test(line) || tokens.some((token) => line.includes(token))
 
   return (
-    <div className="overflow-hidden rounded-md border border-[#193b3e] bg-[#061822]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#193b3e] bg-[#10303f] px-3 py-2">
-        <p className="flex items-center gap-2 text-xs font-semibold text-cyan-50">
-          <Icon name="file" className="h-3.5 w-3.5 text-[#43d4e8]" />
+    <div className="overflow-hidden rounded-md border border-slate-800 bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-[#10303f] px-3 py-2">
+        <p className="flex items-center gap-2 text-xs font-semibold text-slate-100">
+          <Icon name="file" className="h-3.5 w-3.5 text-slate-200" />
           {title}
         </p>
-        {fileName ? <code className="font-mono text-[11px] text-[#43d4e8]">{fileName}</code> : null}
+        {fileName ? <code className="font-mono text-[11px] text-slate-200">{fileName}</code> : null}
       </div>
 
       <div className={`overflow-x-auto py-2 ${bodyMaxHeightClass}`}>
@@ -57,15 +57,15 @@ export default function CodeLineViewer({
               const lineNumber = startLine + index
               const highlighted = isEvidenceLine(line, lineNumber)
               return (
-                <tr key={lineNumber} className={highlighted ? 'border-l-2 border-[#43d4e8] bg-[#1f9eb3]/20' : ''}>
-                  <td className="w-12 select-none border-r border-[#193b3e] px-2 text-right align-top text-cyan-100/40">
+                <tr key={lineNumber} className={highlighted ? 'border-l-2 border-[#43d4e8] bg-white/10' : ''}>
+                  <td className="w-12 select-none border-r border-slate-800 px-2 text-right align-top text-cyan-100/40">
                     {lineNumber}
                   </td>
-                  <td className={`whitespace-pre px-3 align-top ${highlighted ? 'text-white' : 'text-cyan-50/80'}`}>
+                  <td className={`whitespace-pre px-3 align-top ${highlighted ? 'text-white' : 'text-slate-100/80'}`}>
                     {line || ' '}
                   </td>
                   {lineTags[lineNumber] ? (
-                    <td className="whitespace-nowrap px-2 align-top text-right text-[10px] text-[#43d4e8]">
+                    <td className="whitespace-nowrap px-2 align-top text-right text-[10px] text-slate-200">
                       {lineTags[lineNumber]}
                     </td>
                   ) : (
@@ -79,7 +79,7 @@ export default function CodeLineViewer({
       </div>
 
       {showAstFooter && astNodes.length > 0 ? (
-        <div className="border-t border-[#193b3e] bg-[#10303f] px-3 py-2">
+        <div className="border-t border-slate-800 bg-[#10303f] px-3 py-2">
           <p className="mb-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-cyan-100/50">
             Nodos AST detectados
           </p>
@@ -89,7 +89,7 @@ export default function CodeLineViewer({
               return (
                 <span
                   key={text}
-                  className="rounded-full border border-[#1f9eb3]/50 bg-[#0a2530] px-2 py-0.5 font-mono text-[10px] text-[#43d4e8]"
+                  className="rounded-full border border-slate-300 bg-[#0a2530] px-2 py-0.5 font-mono text-[10px] text-slate-200"
                 >
                   {text}
                 </span>

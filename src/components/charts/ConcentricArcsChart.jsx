@@ -65,7 +65,7 @@ export default function ConcentricArcsChart({ pillars = [], title = 'Dominio por
         <ul className="w-full flex-1 space-y-2">
           {pillars.map((pillar) => (
             <li key={pillar.id} className="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
-              <span className="flex items-center gap-2 text-xs text-[#10303f]/80">
+              <span className="flex items-center gap-2 text-xs text-slate-500">
                 <span
                   className="h-2.5 w-2.5 rounded-full ring-2 ring-white"
                   style={{ backgroundColor: levelColors[pillar.level] ?? '#1f9eb3' }}

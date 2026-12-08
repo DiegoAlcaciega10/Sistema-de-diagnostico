@@ -74,7 +74,7 @@ export default function SonarQualityPanel({ sonar }) {
             El diagnóstico QMOOD y los cuatro pilares de la POO siguen siendo válidos; solo falta la revisión
             complementaria de calidad.
           </p>
-          <p className="mt-2 font-semibold text-[#061822]">Qué puede hacer</p>
+          <p className="mt-2 font-semibold text-slate-900">Qué puede hacer</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             <li>Vuelva a cargar la entrega con la opción «Incluir SonarCloud» marcada.</li>
             <li>Si el problema continúa, pida al administrador que revise la configuración de SonarCloud del servidor.</li>
@@ -82,7 +82,7 @@ export default function SonarQualityPanel({ sonar }) {
         </MethodologicalBanner>
         {sonar?.message ? (
           <Disclosure title="Detalle técnico" subtitle="Mensaje devuelto por el servidor, útil para soporte" icon="terminal">
-            <code className="block whitespace-pre-wrap break-all font-mono text-[11px] text-[#10303f]">{sonar.message}</code>
+            <code className="block whitespace-pre-wrap break-all font-mono text-[11px] text-slate-600">{sonar.message}</code>
           </Disclosure>
         ) : null}
       </div>
@@ -114,13 +114,13 @@ export default function SonarQualityPanel({ sonar }) {
         title="Hallazgos abiertos de SonarCloud"
         subtitle="Filtre por severidad o busque por archivo, regla o mensaje para ubicar el código en el visor."
         actions={
-          <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#1f9eb3]">
+          <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-brand">
             {issues.length} hallazgo(s)
           </span>
         }
         bodyClassName="p-0"
         footer={
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#10303f]/60">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
             <span>{filteredIssues.length} de {issues.length} visibles</span>
             <span className="font-mono">Líneas efectivas: {formatMetric({ key: 'ncloc' }, metrics)}</span>
             <span className="font-mono">Deuda técnica: {formatDebt(metrics.sqale_index)}</span>
@@ -140,12 +140,12 @@ export default function SonarQualityPanel({ sonar }) {
                   onClick={() => setSeverity(filter.id)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold transition-colors ${
                     active
-                      ? 'border-[#1f9eb3] bg-cyan-50 text-[#1f9eb3]'
-                      : 'border-slate-200 bg-white text-[#10303f]/70 hover:bg-cyan-50/50'
+                      ? 'border-brand bg-indigo-50 text-brand'
+                      : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50/80'
                   }`}
                 >
                   {filter.label}
-                  <span className={`rounded-full px-1.5 py-0.5 text-[9px] ${active ? 'bg-[#1f9eb3]/10' : 'bg-slate-100'}`}>
+                  <span className={`rounded-full px-1.5 py-0.5 text-[9px] ${active ? 'bg-brand/10' : 'bg-slate-100'}`}>
                     {counts[filter.id] ?? 0}
                   </span>
                 </button>
@@ -153,8 +153,8 @@ export default function SonarQualityPanel({ sonar }) {
             })}
           </div>
 
-          <label className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 focus-within:border-[#1f9eb3] focus-within:ring-2 focus-within:ring-[#1f9eb3]/15">
-            <Icon name="search" className="h-3.5 w-3.5 text-[#10303f]/60" />
+          <label className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
+            <Icon name="search" className="h-3.5 w-3.5 text-slate-500" />
             <input
               type="search"
               value={query}
@@ -196,20 +196,20 @@ export default function SonarQualityPanel({ sonar }) {
                     </span>
                   </td>
                   <td data-label="Archivo">
-                    <span className="font-mono text-[11px] font-semibold text-[#061822]" title={issue.file}>
+                    <span className="font-mono text-[11px] font-semibold text-slate-900" title={issue.file}>
                       {shortSonarFile(issue.file)}
                     </span>
                     {issue.file && issue.file !== shortSonarFile(issue.file) ? (
-                      <span className="mt-0.5 block font-mono text-[10px] text-[#10303f]/60">{issue.file}</span>
+                      <span className="mt-0.5 block font-mono text-[10px] text-slate-500">{issue.file}</span>
                     ) : null}
                   </td>
-                  <td data-label="Línea" className="tabular-nums font-mono text-xs text-[#10303f]/80">
+                  <td data-label="Línea" className="tabular-nums font-mono text-xs text-slate-500">
                     {issue.line ?? '—'}
                   </td>
                   <td data-label="Regla">
-                    <code className="font-mono text-[11px] font-semibold text-[#1f9eb3]">{issue.rule || '—'}</code>
+                    <code className="font-mono text-[11px] font-semibold text-brand">{issue.rule || '—'}</code>
                   </td>
-                  <td data-label="Descripción" className="max-w-md whitespace-normal text-xs text-[#10303f]/80">
+                  <td data-label="Descripción" className="max-w-md whitespace-normal text-xs text-slate-500">
                     {issue.message || 'Sin descripción.'}
                   </td>
                 </tr>
@@ -217,7 +217,7 @@ export default function SonarQualityPanel({ sonar }) {
             </tbody>
           </table>
           {filteredIssues.length === 0 ? (
-            <p className="p-6 text-center text-sm text-[#10303f]/60">
+            <p className="p-6 text-center text-sm text-slate-500">
               {issues.length === 0
                 ? 'SonarCloud no reportó hallazgos abiertos para esta entrega.'
                 : 'No hay hallazgos que coincidan con el filtro o la búsqueda.'}

@@ -168,7 +168,7 @@ export default function DiagnosisWorkspace({
           title="Grupos NRC"
           subtitle={readOnly ? 'Elija un grupo para supervisar sus diagnósticos' : 'Elija el grupo que desea consultar o actualizar'}
           actions={
-            <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] text-[#1f9eb3]">
+            <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] text-brand">
               {groups.length} grupo(s)
             </span>
           }
@@ -186,11 +186,11 @@ export default function DiagnosisWorkspace({
         <Breadcrumbs items={crumbs()} />
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
           <div>
-            <p className="text-[11px] font-light uppercase tracking-[0.18em] text-[#10303f]">
+            <p className="text-[11px] font-light uppercase tracking-[0.18em] text-slate-600">
               Carga de entregables · NRC {activeGroup.nrc}
             </p>
-            <h2 className="mt-1 text-xl font-light uppercase tracking-[0.04em] text-[#061822]">Nuevos trabajos Java</h2>
-            <p className="mt-1 text-xs text-[#10303f]/70">
+            <h2 className="mt-1 text-xl font-light uppercase tracking-[0.04em] text-slate-900">Nuevos trabajos Java</h2>
+            <p className="mt-1 text-xs text-slate-500">
               {activeGroup.subject} · Período {activeGroup.period}
             </p>
           </div>
@@ -239,16 +239,16 @@ export default function DiagnosisWorkspace({
     <div className="space-y-4">
       <Breadcrumbs items={crumbs()} />
 
-      <section aria-labelledby="titulo-resumen-general" className="rounded-md border border-slate-200/90 bg-white/[0.92] p-4 backdrop-blur-sm sm:p-5">
+      <section aria-labelledby="titulo-resumen-general" className="rounded-md border border-border bg-white p-4 backdrop-blur-sm sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[11px] font-light uppercase tracking-[0.18em] text-[#10303f]">
+            <p className="text-[11px] font-light uppercase tracking-[0.18em] text-slate-600">
               Grupo activo · NRC {activeGroup.nrc}
             </p>
-            <h2 id="titulo-resumen-general" className="mt-1 text-xl font-light uppercase tracking-[0.04em] text-[#061822]">
+            <h2 id="titulo-resumen-general" className="mt-1 text-xl font-light uppercase tracking-[0.04em] text-slate-900">
               {activeGroup.subject}
             </h2>
-            <p className="mt-1 text-xs text-[#10303f]/70">
+            <p className="mt-1 text-xs text-slate-500">
               Período {activeGroup.period} · Docente {teacherName(activeGroup.teacherId)} · {groupStudents.length}{' '}
               estudiante(s) · {diagnosisCount} con diagnóstico
             </p>
@@ -265,7 +265,7 @@ export default function DiagnosisWorkspace({
               {selectorOpen ? 'Ocultar grupos' : 'Cambiar de grupo'}
             </Button>
             {readOnly ? (
-              <span className="inline-flex items-center rounded-full border border-[#1f9eb3]/30 bg-cyan-50/60 px-2.5 py-1 text-[11px] font-semibold text-[#10303f]">
+              <span className="inline-flex items-center rounded-full border border-white/20 bg-slate-50/80 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
                 Supervisión en solo lectura
               </span>
             ) : (

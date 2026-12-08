@@ -12,20 +12,20 @@ export default function QmoodMetricsPanel({ l3 = {}, normalized = {}, title = 'M
             <div key={metric.id} className="rounded-md border border-slate-200 bg-slate-50/60 px-3 py-2.5">
               <div className="flex items-baseline justify-between gap-2">
                 <div className="flex min-w-0 items-baseline gap-1.5">
-                  <span className="font-mono text-xs font-semibold text-[#1f9eb3]">{metric.label}</span>
-                  <span className="truncate text-[11px] text-[#10303f]/70">{metric.name}</span>
+                  <span className="font-mono text-xs font-semibold text-brand">{metric.label}</span>
+                  <span className="truncate text-[11px] text-slate-500">{metric.name}</span>
                 </div>
-                <span className="font-mono text-xs font-semibold text-[#061822]">
+                <span className="font-mono text-xs font-semibold text-slate-900">
                   {metric.format === 'ratio' ? value.toFixed(2) : Math.round(value)}
                 </span>
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
                 <div
-                  className={`h-full rounded-full ${metric.positive ? 'bg-[#1f9eb3]' : 'bg-rose-500'}`}
+                  className={`h-full rounded-full ${metric.positive ? 'bg-brand' : 'bg-rose-500'}`}
                   style={{ width: `${Math.max(3, percent)}%` }}
                 />
               </div>
-              <div className="mt-1.5 flex items-center justify-between text-[10px] text-[#10303f]/60">
+              <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-500">
                 <span>{metric.positive ? 'Impacto directo' : 'Invertida en TDPI'}</span>
                 <span className="font-mono">ref. {metric.reference}</span>
               </div>

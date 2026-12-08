@@ -29,7 +29,7 @@ export default function ConfirmDialog({
         </>
       }
     >
-      <div className="text-sm leading-relaxed text-[#10303f]">{children}</div>
+      <div className="text-sm leading-relaxed text-slate-600">{children}</div>
     </Modal>
   )
 }

@@ -84,13 +84,13 @@ export default function SourceFileUploader({ group, onComplete, onPendingChange 
       title="Carga de trabajos Java"
       subtitle={`Grupo NRC ${group.nrc} · ${group.subject}`}
       actions={
-        <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] text-[#1f9eb3]">
+        <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] text-brand">
           {validator.entries.length} archivo(s)
         </span>
       }
       bodyClassName="p-4"
     >
-      <p className="text-xs text-[#10303f]/80">
+      <p className="text-xs text-slate-500">
         Acepta archivos <code className="font-mono">.java</code> (máx. 1 MB) y proyectos{' '}
         <code className="font-mono">.zip</code> (máx. 10 MB). El código se analiza como texto: no se compila ni se ejecuta.
       </p>
@@ -99,7 +99,7 @@ export default function SourceFileUploader({ group, onComplete, onPendingChange 
         subtitle="Qué carpetas se ignoran y qué se guarda en la base de datos"
         icon="info"
         className="mt-3"
-        bodyClassName="p-3 text-xs leading-relaxed text-[#10303f]"
+        bodyClassName="p-3 text-xs leading-relaxed text-slate-600"
       >
         Se aceptan archivos <code className="font-mono">.java</code> y proyectos <code className="font-mono">.zip</code>.
         El analizador <code className="font-mono">tree-sitter-java</code> ignora <code className="font-mono">/target</code>,{' '}
@@ -110,7 +110,7 @@ export default function SourceFileUploader({ group, onComplete, onPendingChange 
         Opcionalmente se consulta SonarCloud para complementar el diagnóstico con hallazgos de calidad.
       </Disclosure>
 
-      <h4 className="mt-5 text-xs font-semibold uppercase tracking-[0.12em] text-[#10303f]/70">1 · Seleccione los archivos</h4>
+      <h4 className="mt-5 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">1 · Seleccione los archivos</h4>
 
       <div
         onDragEnter={(event) => {
@@ -121,14 +121,14 @@ export default function SourceFileUploader({ group, onComplete, onPendingChange 
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
         className={`mt-2 rounded-md border-2 border-dashed px-5 py-8 text-center transition-colors ${
-          dragging ? 'border-[#1f9eb3] bg-cyan-50/70' : 'border-slate-300 bg-slate-50/60 hover:border-[#1f9eb3]/60'
+          dragging ? 'border-brand bg-slate-50/80' : 'border-slate-300 bg-slate-50/60 hover:border-slate-300'
         }`}
       >
-        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-[#1f9eb3]">
+        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-brand">
           <Icon name="upload" className="h-5 w-5" />
         </span>
-        <p className="mt-3 text-sm font-semibold text-[#061822]">Arrastre aquí los entregables</p>
-        <p className="mt-1 text-xs text-[#10303f]/60">Carga múltiple · .java o .zip · sin enlaces externos</p>
+        <p className="mt-3 text-sm font-semibold text-slate-900">Arrastre aquí los entregables</p>
+        <p className="mt-1 text-xs text-slate-500">Carga múltiple · .java o .zip · sin enlaces externos</p>
         <input
           ref={inputRef}
           type="file"
@@ -174,22 +174,22 @@ export default function SourceFileUploader({ group, onComplete, onPendingChange 
       ) : null}
 
       {validator.entries.length > 0 ? (
-        <h4 className="mt-5 text-xs font-semibold uppercase tracking-[0.12em] text-[#10303f]/70">
+        <h4 className="mt-5 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
           2 · Indique el estudiante de cada archivo
         </h4>
       ) : null}
       {validator.entries.length > 0 ? (
         <ul className="mt-2 space-y-2">
           {validator.entries.map((entry) => (
-            <li key={entry.id} className="flex flex-wrap items-center gap-3 rounded-md border border-slate-200 bg-white/[0.92] p-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-cyan-50 text-[#1f9eb3]">
+            <li key={entry.id} className="flex flex-wrap items-center gap-3 rounded-md border border-slate-200 bg-white p-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-indigo-50 text-brand">
                 <Icon name={entry.file.name.toLowerCase().endsWith('.zip') ? 'archive' : 'java'} className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-mono text-[11px] font-semibold text-ink">{entry.file.name}</p>
-                <p className="text-[10px] text-[#10303f]/60">{formatSize(entry.file.size)}</p>
+                <p className="text-[10px] text-slate-500">{formatSize(entry.file.size)}</p>
               </div>
-              <label className="flex items-center gap-2 text-[11px] text-[#10303f]/60">
+              <label className="flex items-center gap-2 text-[11px] text-slate-500">
                 Estudiante
                 <input
                   type="text"
@@ -197,14 +197,14 @@ export default function SourceFileUploader({ group, onComplete, onPendingChange 
                   onChange={(event) => validator.updateStudentName(entry.id, event.target.value)}
                   placeholder="Nombre completo"
                   aria-label={`Nombre del estudiante para ${entry.file.name}`}
-                  className="w-44 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs text-[#061822] focus:border-[#1f9eb3] focus:outline-none focus:ring-2 focus:ring-[#1f9eb3]/15"
+                  className="w-44 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
                 />
               </label>
               <button
                 type="button"
                 onClick={() => validator.removeEntry(entry.id)}
                 aria-label={`Quitar ${entry.file.name}`}
-                className="rounded-md p-1.5 text-[#10303f]/60 hover:bg-rose-50 hover:text-rose-700"
+                className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
               >
                 <Icon name="close" className="h-4 w-4" />
               </button>
@@ -213,8 +213,8 @@ export default function SourceFileUploader({ group, onComplete, onPendingChange 
         </ul>
       ) : null}
 
-      <div className="mt-6 border-t border-slate-200/80 pt-5">
-        <h4 className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#10303f]/70">
+      <div className="mt-6 border-t border-border pt-5">
+        <h4 className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
           {validator.entries.length > 0 ? '3' : '2'} · Analice y revise el progreso
         </h4>
         <ChevronPipeline
@@ -252,8 +252,8 @@ export default function SourceFileUploader({ group, onComplete, onPendingChange 
             max="100"
             aria-label="Progreso del análisis de entregables"
           />
-          <span className="font-mono text-xs font-bold text-[#1f9eb3]">{progress}%</span>
-          <label className="flex items-start gap-2 text-xs text-[#10303f]">
+          <span className="font-mono text-xs font-bold text-brand">{progress}%</span>
+          <label className="flex items-start gap-2 text-xs text-slate-600">
             <input
               type="checkbox"
               checked={includeSonar}
@@ -264,7 +264,7 @@ export default function SourceFileUploader({ group, onComplete, onPendingChange 
             />
             <span>
               Incluir SonarCloud
-              <span id="ayuda-sonar" className="block text-[10px] text-[#10303f]/60">
+              <span id="ayuda-sonar" className="block text-[10px] text-slate-500">
                 Más hallazgos de calidad, pero tarda más.
               </span>
             </span>
@@ -274,7 +274,7 @@ export default function SourceFileUploader({ group, onComplete, onPendingChange 
           </Button>
         </div>
         {!validator.isReady && validator.entries.length > 0 ? (
-          <p className="mt-2 text-[11px] text-[#10303f]/60">Asigne el nombre del estudiante a cada archivo para continuar.</p>
+          <p className="mt-2 text-[11px] text-slate-500">Asigne el nombre del estudiante a cada archivo para continuar.</p>
         ) : null}
       </div>
     </GhBox>

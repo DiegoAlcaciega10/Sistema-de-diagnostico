@@ -59,8 +59,8 @@ export default function IndexGaugeChart({
         </text>
       </svg>
       <figcaption className="min-w-0">
-        <p className="text-xs font-semibold text-[#061822]">{label}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-[#10303f]/70">{hint}</p>
+        <p className="text-xs font-semibold text-slate-900">{label}</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{hint}</p>
       </figcaption>
     </figure>
   )

@@ -76,7 +76,7 @@ export default function SegmentedBlocksChart({ distributions = [], title = 'Dist
       </svg>
       <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
         {legend.map((item) => (
-          <li key={item.key} className="flex items-center gap-1.5 text-[10px] text-[#10303f]/60">
+          <li key={item.key} className="flex items-center gap-1.5 text-[10px] text-slate-500">
             <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: levelColors[item.key] }} aria-hidden="true" />
             {item.label}
           </li>

@@ -13,36 +13,36 @@ export default function GroupCard({
 }) {
   return (
     <div
-      className={`rounded-md border bg-white/[0.92] p-4 backdrop-blur-sm transition-colors ${
+      className={`rounded-md border bg-white p-4 backdrop-blur-sm transition-colors ${
         selected
-          ? 'border-[#1f9eb3] ring-1 ring-[#1f9eb3]/30'
-          : 'border-slate-200/90 hover:border-[#1f9eb3]/50'
+          ? 'border-brand ring-1 ring-[#1f9eb3]/30'
+          : 'border-border hover:border-slate-300'
       }`}
       aria-current={selected ? 'true' : undefined}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <Icon name="folder" className="h-4 w-4 text-[#1f9eb3]" />
-            <code className="font-mono text-xs font-semibold text-[#1f9eb3]">NRC {group.nrc}</code>
+            <Icon name="folder" className="h-4 w-4 text-brand" />
+            <code className="font-mono text-xs font-semibold text-brand">NRC {group.nrc}</code>
           </div>
-          <h3 className="mt-1.5 truncate text-sm font-semibold text-[#061822]" title={group.subject}>
+          <h3 className="mt-1.5 truncate text-sm font-semibold text-slate-900" title={group.subject}>
             {group.subject}
           </h3>
         </div>
-        <span className="rounded-full border border-slate-200 bg-cyan-50/60 px-2 py-0.5 font-mono text-[10px] text-[#10303f]/70">
+        <span className="rounded-full border border-slate-200 bg-slate-50/80 px-2 py-0.5 font-mono text-[10px] text-slate-500">
           {group.period}
         </span>
       </div>
 
       <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-200 pt-3 text-xs">
         <div>
-          <dt className="text-[#10303f]/60">Estudiantes</dt>
-          <dd className="mt-0.5 font-mono font-semibold text-[#061822]">{studentCount}</dd>
+          <dt className="text-slate-500">Estudiantes</dt>
+          <dd className="mt-0.5 font-mono font-semibold text-slate-900">{studentCount}</dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-[#10303f]/60">Docente</dt>
-          <dd className="mt-0.5 truncate font-semibold text-[#061822]" title={teacherName}>
+          <dt className="text-slate-500">Docente</dt>
+          <dd className="mt-0.5 truncate font-semibold text-slate-900" title={teacherName}>
             {teacherName}
           </dd>
         </div>
@@ -62,7 +62,7 @@ export default function GroupCard({
             </Button>
           </>
         ) : (
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-[#10303f]/60">
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
             <Icon name="eye" className="h-3.5 w-3.5" />
             Solo lectura
           </span>

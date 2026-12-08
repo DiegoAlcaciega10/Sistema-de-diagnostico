@@ -66,7 +66,7 @@ export default function App() {
 
   const renderView = () => {
     if (auth.isRestoring) {
-      return <p className="px-4 py-16 text-center text-sm text-[#10303f]">Verificando la sesión…</p>
+      return <p className="px-4 py-16 text-center text-sm text-slate-600">Verificando la sesión…</p>
     }
     // También se muestra el ingreso si la sesión expira dentro de un panel protegido.
     if (view === 'login' || ((view === 'admin' || view === 'teacher') && !auth.user)) {
@@ -107,7 +107,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => document.getElementById('contenido')?.focus()}
-          className="sr-only z-50 rounded-md bg-[#061822] px-3 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+          className="sr-only z-50 rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
         >
           Saltar al contenido
         </button>
@@ -124,10 +124,10 @@ export default function App() {
         <div id="contenido" tabIndex={-1} className="flex-1 focus:outline-none">
           {renderView()}
         </div>
-        <footer className="border-t border-slate-200/80 bg-white/70 backdrop-blur-sm">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-[11px] text-[#10303f]/80 sm:px-6 lg:px-8">
+        <footer className="border-t border-border bg-white backdrop-blur-sm">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-[11px] text-slate-600/80 sm:px-6 lg:px-8">
             <p>Prototipo académico · estimaciones pedagógicas, no calificaciones.</p>
-            <p className="font-mono text-[#1f9eb3]">QMOOD L3/L12 · OQI · TDPI · Java AST · SonarCloud · PostgreSQL</p>
+            <p className="font-mono text-brand">QMOOD L3/L12 · OQI · TDPI · Java AST · SonarCloud · PostgreSQL</p>
           </div>
         </footer>
       </div>

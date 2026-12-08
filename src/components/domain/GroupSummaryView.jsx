@@ -113,11 +113,11 @@ export default function GroupSummaryView({
         {readOnlyBanner}
         <GhBox title="Aún no hay diagnósticos" subtitle={`NRC ${group.nrc} · ${group.subject}`} bodyClassName="p-0">
           <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-cyan-50 text-[#1f9eb3]">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-indigo-50 text-brand">
               <Icon name="fileText" className="h-5 w-5" />
             </span>
-            <h3 className="mt-4 text-sm font-semibold text-[#061822]">Este grupo todavía no tiene entregables analizados</h3>
-            <p className="mt-1 max-w-md text-xs leading-relaxed text-[#10303f]/70">
+            <h3 className="mt-4 text-sm font-semibold text-slate-900">Este grupo todavía no tiene entregables analizados</h3>
+            <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-500">
               Cargue archivos <code className="font-mono">.java</code> o proyectos <code className="font-mono">.zip</code>.
               Cuando termine el análisis, cada estudiante aparecerá aquí y podrá abrir su diagnóstico.
             </p>
@@ -174,7 +174,7 @@ export default function GroupSummaryView({
         }
         bodyClassName="p-0"
         footer={
-          <p className="text-[11px] text-[#10303f]/60" role="status" aria-live="polite">
+          <p className="text-[11px] text-slate-500" role="status" aria-live="polite">
             {filteredRows.length} de {rows.length} diagnósticos visibles
             {activeFilters > 0 ? ` · ${activeFilters} filtro(s) activo(s)` : ''}
           </p>
@@ -214,13 +214,13 @@ export default function GroupSummaryView({
                     <button
                       type="button"
                       onClick={() => onOpenStudent?.(student)}
-                      className="block max-w-[180px] truncate text-left text-xs font-semibold text-[#1f9eb3] underline decoration-[#1f9eb3]/30 underline-offset-2 hover:decoration-[#1f9eb3]"
+                      className="block max-w-[180px] truncate text-left text-xs font-semibold text-brand underline decoration-[#1f9eb3]/30 underline-offset-2 hover:decoration-[#1f9eb3]"
                       title={student.name}
                     >
                       {student.name}
                     </button>
                     <span
-                      className="block max-w-[180px] truncate font-mono text-[10px] font-normal text-[#10303f]/60"
+                      className="block max-w-[180px] truncate font-mono text-[10px] font-normal text-slate-500"
                       title={diagnosis.fileName}
                     >
                       {diagnosis.fileName}
@@ -229,10 +229,10 @@ export default function GroupSummaryView({
                   <td data-label="Nivel global">
                     <StatusBadge level={diagnosis.overallLevel} className="px-2 text-[10px]" />
                   </td>
-                  <td data-label="OQI" className="font-mono text-xs font-semibold text-[#061822]">
+                  <td data-label="OQI" className="font-mono text-xs font-semibold text-slate-900">
                     {(diagnosis.qmood?.oqi ?? 0).toFixed(2)}
                   </td>
-                  <td data-label="TDPI" className="font-mono text-xs font-semibold text-[#1f9eb3]">
+                  <td data-label="TDPI" className="font-mono text-xs font-semibold text-brand">
                     {(diagnosis.qmood?.tdpi ?? 0).toFixed(2)}
                   </td>
                   {PILLARS.map((pillar) => {
@@ -260,7 +260,7 @@ export default function GroupSummaryView({
             </tbody>
           </table>
           {filteredRows.length === 0 ? (
-            <div className="p-6 text-center text-sm text-[#10303f]/70">
+            <div className="p-6 text-center text-sm text-slate-500">
               <p>No hay diagnósticos que coincidan con los filtros.</p>
               <Button
                 variant="ghost"
@@ -315,15 +315,15 @@ export default function GroupSummaryView({
       >
         <div className="grid gap-4 xl:grid-cols-3">
           <div>
-            <h4 className="mb-2 text-xs font-semibold text-[#061822]">Dominio por pilar</h4>
+            <h4 className="mb-2 text-xs font-semibold text-slate-900">Dominio por pilar</h4>
             <ConcentricArcsChart title="" pillars={pillarScores} />
           </div>
           <div>
-            <h4 className="mb-2 text-xs font-semibold text-[#061822]">Distribución de niveles</h4>
+            <h4 className="mb-2 text-xs font-semibold text-slate-900">Distribución de niveles</h4>
             <SegmentedBlocksChart title="" distributions={distributions} />
           </div>
           <div>
-            <h4 className="mb-2 text-xs font-semibold text-[#061822]">Puntaje normalizado</h4>
+            <h4 className="mb-2 text-xs font-semibold text-slate-900">Puntaje normalizado</h4>
             <GridLineBarChart title="" pillars={pillarScores} />
           </div>
         </div>

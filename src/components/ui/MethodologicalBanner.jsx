@@ -3,7 +3,7 @@ import Icon from './Icon'
 const tones = {
   institutional: {
     wrapper: 'border-slate-200 bg-slate-50/70',
-    accent: 'border-[#061822] text-[#10303f]',
+    accent: 'border-[#061822] text-slate-600',
     icon: 'shield',
   },
   estimation: {
@@ -12,18 +12,18 @@ const tones = {
     icon: 'info',
   },
   interpretation: {
-    wrapper: 'border-cyan-200 bg-cyan-50/60',
-    accent: 'border-[#1f9eb3] text-[#10303f]',
+    wrapper: 'border-cyan-200 bg-slate-50/80',
+    accent: 'border-brand text-slate-600',
     icon: 'brain',
   },
   readonly: {
     wrapper: 'border-slate-200 bg-slate-50',
-    accent: 'border-slate-300 text-[#10303f]/70',
+    accent: 'border-slate-300 text-slate-500',
     icon: 'eye',
   },
   optional: {
     wrapper: 'border-teal-200 bg-teal-50/70',
-    accent: 'border-[#0f766e] text-[#0f766e]',
+    accent: 'border-[#0f766e] text-emerald-700',
     icon: 'sparkles',
   },
 }
@@ -42,8 +42,8 @@ export default function MethodologicalBanner({
   return (
     <section className={`flex gap-3 rounded-md border border-l-4 p-3.5 ${config.wrapper} ${config.accent} ${className}`} {...props}>
       <Icon name={config.icon} className="mt-0.5 h-4 w-4 shrink-0" />
-      <div className="text-xs leading-relaxed text-[#10303f]">
-        <p className="font-semibold text-[#061822]">{title}</p>
+      <div className="text-xs leading-relaxed text-slate-600">
+        <p className="font-semibold text-slate-900">{title}</p>
         {children ? <div className="mt-1">{children}</div> : null}
       </div>
       {onDismiss ? (
@@ -51,7 +51,7 @@ export default function MethodologicalBanner({
           type="button"
           onClick={onDismiss}
           aria-label={dismissLabel}
-          className="ml-auto h-fit shrink-0 rounded-md p-1 text-[#10303f]/60 transition-colors hover:bg-white/70 hover:text-[#061822]"
+          className="ml-auto h-fit shrink-0 rounded-md p-1 text-slate-500 transition-colors hover:bg-white hover:text-slate-900"
         >
           <Icon name="close" className="h-3.5 w-3.5" />
         </button>

@@ -9,7 +9,7 @@ const MIN_PASSWORD_LENGTH = 10
 
 const emptyForm = { name: '', email: '', password: '', role: ROLES.TEACHER, active: true }
 const noticeStyles = {
-  success: 'border-teal-200 bg-teal-50 text-[#0f766e]',
+  success: 'border-teal-200 bg-teal-50 text-emerald-700',
   error: 'border-rose-200 bg-rose-50 text-rose-800',
 }
 
@@ -118,7 +118,7 @@ export default function AccountsPanel({
     if (status === 'loading') {
       return (
         <tr>
-          <td colSpan={5} className="text-center text-sm text-[#10303f]/70">
+          <td colSpan={5} className="text-center text-sm text-slate-500">
             Cargando cuentas…
           </td>
         </tr>
@@ -139,7 +139,7 @@ export default function AccountsPanel({
     if (users.length === 0) {
       return (
         <tr>
-          <td colSpan={5} className="text-center text-sm text-[#10303f]/70">
+          <td colSpan={5} className="text-center text-sm text-slate-500">
             No hay cuentas registradas.
           </td>
         </tr>
@@ -151,8 +151,8 @@ export default function AccountsPanel({
       return (
         <tr key={user.id}>
           <th scope="row">
-            <span className="text-[#061822]">{user.name}</span>
-            {isSelf ? <span className="ml-2 font-mono text-[10px] text-[#1f9eb3]">(usted)</span> : null}
+            <span className="text-slate-900">{user.name}</span>
+            {isSelf ? <span className="ml-2 font-mono text-[10px] text-brand">(usted)</span> : null}
           </th>
           <td data-label="Correo" className="font-mono text-[11px]">
             {user.email}
@@ -194,10 +194,10 @@ export default function AccountsPanel({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-[#10303f]/70">
+        <p className="text-sm text-slate-500">
           {status === 'ready' ? (
             <>
-              <span className="font-mono font-semibold text-[#061822]">{users.length}</span> cuentas registradas.
+              <span className="font-mono font-semibold text-slate-900">{users.length}</span> cuentas registradas.
             </>
           ) : (
             'Cuentas del sistema.'

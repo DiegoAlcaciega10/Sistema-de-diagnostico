@@ -6,7 +6,7 @@ const SEVERITY_META = [
   { key: 'CRITICAL', label: SEVERITY_LABEL.CRITICAL, color: '#c2410c', bg: 'bg-orange-50', text: 'text-orange-700' },
   { key: 'MAJOR', label: SEVERITY_LABEL.MAJOR, color: '#b45309', bg: 'bg-amber-50', text: 'text-amber-700' },
   { key: 'MINOR', label: SEVERITY_LABEL.MINOR, color: '#0e7490', bg: 'bg-sky-50', text: 'text-sky-700' },
-  { key: 'INFO', label: SEVERITY_LABEL.INFO, color: '#64748b', bg: 'bg-slate-100', text: 'text-[#10303f]/70' },
+  { key: 'INFO', label: SEVERITY_LABEL.INFO, color: '#64748b', bg: 'bg-slate-100', text: 'text-slate-500' },
 ]
 
 const TYPE_META = [
@@ -67,7 +67,7 @@ export default function SonarCharts({ metrics = {}, counts = {} }) {
         title="Distribución de hallazgos por severidad"
         subtitle="Desglose de incidencias abiertas detectadas por SonarCloud"
         actions={
-          <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#1f9eb3]">
+          <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-brand">
             Total: {totalIssues}
           </span>
         }
@@ -77,7 +77,7 @@ export default function SonarCharts({ metrics = {}, counts = {} }) {
           {severityRows.map((row) => (
             <div key={row.key} className="space-y-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-2 font-mono text-[11px] font-semibold text-[#10303f]/80">
+                <span className="flex items-center gap-2 font-mono text-[11px] font-semibold text-slate-500">
                   <span
                     className="h-2.5 w-2.5 rounded-full"
                     style={{ backgroundColor: row.color }}
@@ -85,8 +85,8 @@ export default function SonarCharts({ metrics = {}, counts = {} }) {
                   />
                   {row.label}
                 </span>
-                <span className="tabular-nums font-mono text-[11px] text-[#10303f]/70">
-                  <strong className="text-[#061822]">{row.count}</strong> ({row.pct}%)
+                <span className="tabular-nums font-mono text-[11px] text-slate-500">
+                  <strong className="text-slate-900">{row.count}</strong> ({row.pct}%)
                 </span>
               </div>
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -107,7 +107,7 @@ export default function SonarCharts({ metrics = {}, counts = {} }) {
         title="Perfil de calidad y deuda técnica"
         subtitle="Composición por tipo de hallazgo, duplicación y complejidad cognitiva"
         actions={
-          <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#1f9eb3]">
+          <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-brand">
             {ncloc > 0 ? `${Math.round(ncloc)} líneas` : 'Métricas'}
           </span>
         }
@@ -148,11 +148,11 @@ export default function SonarCharts({ metrics = {}, counts = {} }) {
             <dl className="grid grid-cols-2 gap-2">
               {typeRows.map((row) => (
                 <div key={row.key} className="rounded border border-slate-200 bg-slate-50 px-2.5 py-1.5">
-                  <dt className="flex items-center gap-1.5 text-[10px] font-medium text-[#10303f]/70">
+                  <dt className="flex items-center gap-1.5 text-[10px] font-medium text-slate-500">
                     <span className="h-2 w-2 rounded-full" style={{ backgroundColor: row.color }} aria-hidden="true" />
                     {row.label}
                   </dt>
-                  <dd className="tabular-nums mt-0.5 font-mono text-xs font-semibold text-[#061822]">{row.value}</dd>
+                  <dd className="tabular-nums mt-0.5 font-mono text-xs font-semibold text-slate-900">{row.value}</dd>
                 </div>
               ))}
             </dl>
@@ -160,8 +160,8 @@ export default function SonarCharts({ metrics = {}, counts = {} }) {
             <div className="space-y-2 border-t border-slate-200 pt-2.5">
               <div>
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-[#10303f]/70">Duplicación de líneas</span>
-                  <span className="tabular-nums font-mono font-semibold text-[#061822]">{duplication.toFixed(1)}%</span>
+                  <span className="text-slate-500">Duplicación de líneas</span>
+                  <span className="tabular-nums font-mono font-semibold text-slate-900">{duplication.toFixed(1)}%</span>
                 </div>
                 <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-100">
                   <div
@@ -172,8 +172,8 @@ export default function SonarCharts({ metrics = {}, counts = {} }) {
               </div>
 
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-[#10303f]/70">Complejidad cognitiva / Deuda</span>
-                <span className="tabular-nums font-mono font-semibold text-[#1f9eb3]">
+                <span className="text-slate-500">Complejidad cognitiva / Deuda</span>
+                <span className="tabular-nums font-mono font-semibold text-brand">
                   {Math.round(complexity)} · {formatDebt(metrics.sqale_index)}
                 </span>
               </div>

@@ -29,12 +29,12 @@ export default function ClassMetricsTable({ classes = [], embedded = false }) {
               return (
                 <tr key={cls.name}>
                   <th scope="row">
-                    <span className="font-mono text-xs font-semibold text-[#061822]">{cls.name}</span>
-                    <span className="ml-1.5 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-normal text-[#10303f]/60">
+                    <span className="font-mono text-xs font-semibold text-slate-900">{cls.name}</span>
+                    <span className="ml-1.5 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-normal text-slate-500">
                       {cls.kind ?? 'class'}
                     </span>
                   </th>
-                  <td data-label="Herencia" className="font-mono text-[11px] text-[#10303f]/70">
+                  <td data-label="Herencia" className="font-mono text-[11px] text-slate-500">
                     {parents.length > 0 ? parents.join(', ') : '—'}
                   </td>
                   <td data-label="DAM" className="tabular-nums font-mono text-xs">{Number(cls.dam ?? 0).toFixed(2)}</td>
@@ -58,7 +58,7 @@ export default function ClassMetricsTable({ classes = [], embedded = false }) {
                         </span>
                       ) : null}
                       {!cls.isAnemic && !cls.usesInstanceof ? (
-                        <span className="font-mono text-[11px] text-[#10303f]/40">Sin alertas</span>
+                        <span className="font-mono text-[11px] text-slate-600/40">Sin alertas</span>
                       ) : null}
                     </div>
                   </td>
@@ -78,7 +78,7 @@ export default function ClassMetricsTable({ classes = [], embedded = false }) {
       title="Extracción AST por clase / interfaz"
       subtitle="Métricas L3 individuales y banderas de control (clase anémica e instanceof)"
       actions={
-        <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#1f9eb3]">
+        <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-brand">
           {classes.length} entidad(es)
         </span>
       }

@@ -4,7 +4,7 @@ import Icon from '../ui/Icon'
 import Modal from '../ui/Modal'
 
 const inputClass =
-  'w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-[#061822] focus:border-[#1f9eb3] focus:outline-none focus:ring-2 focus:ring-[#1f9eb3]/15 disabled:bg-slate-100 disabled:text-[#10303f]/60'
+  'w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15 disabled:bg-slate-100 disabled:text-slate-500'
 
 function ErrorMessage({ error }) {
   if (!error) return null
@@ -57,7 +57,7 @@ export default function AccountDialogs({
       >
         <form id="account-form" onSubmit={submit} noValidate>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-xs font-semibold text-[#10303f]/70">
+            <label className="text-xs font-semibold text-slate-500">
               Nombre completo
               <input
                 autoFocus
@@ -67,7 +67,7 @@ export default function AccountDialogs({
                 onChange={(event) => onFieldChange('name', event.target.value)}
               />
             </label>
-            <label className="text-xs font-semibold text-[#10303f]/70">
+            <label className="text-xs font-semibold text-slate-500">
               Correo electrónico
               <input
                 type="email"
@@ -78,7 +78,7 @@ export default function AccountDialogs({
                 onChange={(event) => onFieldChange('email', event.target.value)}
               />
             </label>
-            <label className="text-xs font-semibold text-[#10303f]/70">
+            <label className="text-xs font-semibold text-slate-500">
               {editing ? 'Nueva contraseña (opcional)' : 'Contraseña'}
               <input
                 type="password"
@@ -90,7 +90,7 @@ export default function AccountDialogs({
                 onChange={(event) => onFieldChange('password', event.target.value)}
               />
             </label>
-            <label className="text-xs font-semibold text-[#10303f]/70">
+            <label className="text-xs font-semibold text-slate-500">
               Rol
               <select
                 className={`${inputClass} mt-1.5`}
@@ -103,7 +103,7 @@ export default function AccountDialogs({
               </select>
             </label>
           </div>
-          <label className="mt-4 flex items-center gap-2 text-xs font-semibold text-[#10303f]/70">
+          <label className="mt-4 flex items-center gap-2 text-xs font-semibold text-slate-500">
             <input
               type="checkbox"
               checked={form.active}
@@ -113,7 +113,7 @@ export default function AccountDialogs({
             Cuenta activa
           </label>
           {editingSelf ? (
-            <p className="mt-2 text-[11px] text-[#10303f]/60">
+            <p className="mt-2 text-[11px] text-slate-500">
               No puede cambiar el rol ni desactivar su propia cuenta.
             </p>
           ) : null}
@@ -137,8 +137,8 @@ export default function AccountDialogs({
           </>
         }
       >
-        <p className="text-sm text-[#10303f]/70">
-          ¿Desea eliminar la cuenta de <strong className="text-[#061822]">{editing?.name}</strong>? Esta acción no se
+        <p className="text-sm text-slate-500">
+          ¿Desea eliminar la cuenta de <strong className="text-slate-900">{editing?.name}</strong>? Esta acción no se
           puede deshacer. Si la cuenta tiene información asociada, el sistema no la eliminará: desactívela en su lugar.
         </p>
         <ErrorMessage error={error} />

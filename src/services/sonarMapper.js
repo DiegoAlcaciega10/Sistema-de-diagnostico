@@ -62,7 +62,7 @@ export const SEVERITY_TONE = {
   CRITICAL: 'border-orange-300 bg-orange-100 text-orange-800',
   MAJOR: 'border-amber-300 bg-amber-100 text-amber-800',
   MINOR: 'border-sky-300 bg-sky-100 text-sky-800',
-  INFO: 'border-slate-200 bg-slate-100 text-[#10303f]',
+  INFO: 'border-slate-200 bg-slate-100 text-slate-600',
 }
 
 /** Extrae la ruta relativa después de ``projectKey:`` y elimina el prefijo ``./``. */
