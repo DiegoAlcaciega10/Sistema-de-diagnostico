@@ -145,7 +145,13 @@ def _construir_payload_pc_sin_metricas(reporte: dict[str, Any]) -> dict[str, Any
 
 
 RETRY_STATUS_CODES = {429, 500, 502, 503, 504}
-MAX_REINTENTOS = 3
+FALLBACK_MODELS = (
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-flash-lite-latest",
+    "gemini-flash-latest",
+)
+MAX_REINTENTOS = 2
 
 
 async def _llamar_gemini_json(
@@ -153,8 +159,8 @@ async def _llamar_gemini_json(
     config: ConfiguracionGemini,
     prompt_text: str,
 ) -> dict[str, Any]:
-    """Invoca la API REST de Gemini exigiendo salida JSON estructurada con reintentos ante 503/429."""
-    url = GEMINI_ENDPOINT.format(model=config.model)
+    """Invoca Gemini exigiendo JSON estructurado con reintentos y respaldo entre modelos."""
+    modelos_a_probar = [config.model] + [m for m in FALLBACK_MODELS if m != config.model]
     body = {
         "contents": [{"role": "user", "parts": [{"text": prompt_text}]}],
         "generationConfig": {
@@ -164,17 +170,25 @@ async def _llamar_gemini_json(
     }
 
     resp: httpx.Response | None = None
-    for intento in range(MAX_REINTENTOS):
-        resp = await client.post(url, params={"key": config.api_key}, json=body)
-        if resp.status_code not in RETRY_STATUS_CODES:
+    for modelo in modelos_a_probar:
+        url = GEMINI_ENDPOINT.format(model=modelo)
+        for intento in range(MAX_REINTENTOS):
+            resp = await client.post(url, params={"key": config.api_key}, json=body)
+            if resp.status_code < 400:
+                break
+            if resp.status_code in RETRY_STATUS_CODES and intento < MAX_REINTENTOS - 1:
+                await asyncio.sleep(1.0)
+                continue
             break
-        if intento < MAX_REINTENTOS - 1:
-            await asyncio.sleep(1.2 * (intento + 1))
+        if resp is not None and resp.status_code < 400:
+            break
+        if resp is not None and resp.status_code not in (*RETRY_STATUS_CODES, 404):
+            break
 
     assert resp is not None
     if resp.status_code == 503:
         raise RuntimeError(
-            "El servidor de Gemini está temporalmente saturado (alta demanda). Intenta de nuevo en unos segundos."
+            "Los servidores de Gemini están temporalmente saturados (alta demanda). Intenta de nuevo en unos segundos."
         )
     if resp.status_code == 429:
         raise RuntimeError(
