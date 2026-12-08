@@ -1,16 +1,16 @@
 const tones = {
-  Deficiente: 'bg-rose-50 text-rose-700 border-rose-200',
-  'En desarrollo': 'bg-amber-50 text-amber-700 border-amber-200',
-  Satisfactorio: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  'En línea': 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  'Fuera de línea': 'bg-rose-50 text-rose-700 border-rose-200',
-  Activa: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  Inactiva: 'bg-rose-50 text-rose-700 border-rose-200',
+  Deficiente: 'bg-rose-50 text-rose-700 border-rose-200/80',
+  'En desarrollo': 'bg-amber-50 text-amber-800 border-amber-200/80',
+  Satisfactorio: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
+  'En línea': 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
+  'Fuera de línea': 'bg-rose-50 text-rose-700 border-rose-200/80',
+  Activa: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
+  Inactiva: 'bg-slate-100 text-slate-600 border-slate-200',
 }
 
 export default function StatusBadge({ level, status, label, showDot = true, className = '' }) {
   const value = level ?? status
-  const tone = tones[value] ?? 'bg-slate-100 text-slate-600 border-slate-300'
+  const tone = tones[value] ?? 'bg-slate-100 text-slate-600 border-slate-200'
 
   return (
     <span

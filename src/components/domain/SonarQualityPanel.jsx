@@ -68,21 +68,18 @@ export default function SonarQualityPanel({ sonar }) {
 
   if (status !== 'ok') {
     return (
-      <div className="space-y-4">
-        <MethodologicalBanner tone="estimation" title="SonarCloud no se ejecutó para esta entrega">
+      <div className="panel-enter space-y-4">
+        <MethodologicalBanner tone="estimation" title="SonarCloud no se ejecutó en esta entrega">
           <p>
-            El diagnóstico QMOOD y los cuatro pilares de la POO siguen siendo válidos; solo falta la revisión
-            complementaria de calidad.
+            El diagnóstico principal sigue disponible. Para incluir SonarCloud, vuelve a subir el archivo con la opción
+            activada.
           </p>
-          <p className="mt-2 font-semibold text-slate-900">Qué puede hacer</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4">
-            <li>Vuelva a cargar la entrega con la opción «Incluir SonarCloud» marcada.</li>
-            <li>Si el problema continúa, pida al administrador que revise la configuración de SonarCloud del servidor.</li>
-          </ul>
         </MethodologicalBanner>
         {sonar?.message ? (
-          <Disclosure title="Detalle técnico" subtitle="Mensaje devuelto por el servidor, útil para soporte" icon="terminal">
-            <code className="block whitespace-pre-wrap break-all font-mono text-[11px] text-slate-600">{sonar.message}</code>
+          <Disclosure title="Detalle técnico" subtitle="Mensaje del servidor" icon="terminal">
+            <code className="block whitespace-pre-wrap break-all font-mono text-[11px] text-[#52525B]">
+              {sonar.message}
+            </code>
           </Disclosure>
         ) : null}
       </div>
@@ -90,13 +87,8 @@ export default function SonarQualityPanel({ sonar }) {
   }
 
   return (
-    <div className="space-y-4">
-      <MethodologicalBanner tone="interpretation" title="Inspección de calidad complementaria a QMOOD">
-        SonarCloud revisa mantenibilidad, seguridad y confiabilidad sobre la misma entrega. Los hallazgos
-        orientan la retroalimentación docente y no reemplazan la estimación estructural QMOOD.
-      </MethodologicalBanner>
-
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="panel-enter space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {SONAR_METRIC_CARDS.map((card) => (
           <StatCard
             key={card.key}
@@ -109,26 +101,31 @@ export default function SonarQualityPanel({ sonar }) {
         ))}
       </div>
 
+      <SonarCharts metrics={metrics} counts={counts} />
 
       <GhBox
         title="Hallazgos abiertos de SonarCloud"
-        subtitle="Filtre por severidad o busque por archivo, regla o mensaje para ubicar el código en el visor."
+        subtitle="Filtra por severidad o busca por archivo, regla o descripción"
         actions={
-          <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-brand">
+          <span className="rounded-full bg-[#F0F9FF] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#2952FF]">
             {issues.length} hallazgo(s)
           </span>
         }
         bodyClassName="p-0"
         footer={
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
-            <span>{filteredIssues.length} de {issues.length} visibles</span>
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#52525B]">
+            <span>
+              {filteredIssues.length} de {issues.length} visibles
+            </span>
             <span className="font-mono">Líneas efectivas: {formatMetric({ key: 'ncloc' }, metrics)}</span>
             <span className="font-mono">Deuda técnica: {formatDebt(metrics.sqale_index)}</span>
-            <span className="font-mono">Puntos sensibles de seguridad: {formatMetric({ key: 'security_hotspots' }, metrics)}</span>
+            <span className="font-mono">
+              Puntos sensibles: {formatMetric({ key: 'security_hotspots' }, metrics)}
+            </span>
           </p>
         }
       >
-        <div className="flex flex-col gap-3 border-b border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-[rgba(10,10,10,0.07)] bg-[#F0F9FF]/60 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar hallazgos por severidad">
             {SEVERITY_FILTERS.map((filter) => {
               const active = severity === filter.id
@@ -138,14 +135,18 @@ export default function SonarQualityPanel({ sonar }) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setSeverity(filter.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold transition-colors ${
+                  className={`btn-tactile inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold ${
                     active
-                      ? 'border-brand bg-indigo-50 text-brand'
-                      : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50/80'
+                      ? 'border-black bg-black text-white shadow-xs'
+                      : 'border-sky-200/80 bg-white text-[#52525B] hover:border-[#2952FF]/40 hover:text-[#0A0A0A]'
                   }`}
                 >
                   {filter.label}
-                  <span className={`rounded-full px-1.5 py-0.5 text-[9px] ${active ? 'bg-brand/10' : 'bg-slate-100'}`}>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[9px] tabular-nums ${
+                      active ? 'bg-[#2952FF] text-white' : 'bg-[#F0F9FF] text-[#2952FF]'
+                    }`}
+                  >
                     {counts[filter.id] ?? 0}
                   </span>
                 </button>
@@ -153,15 +154,15 @@ export default function SonarQualityPanel({ sonar }) {
             })}
           </div>
 
-          <label className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
-            <Icon name="search" className="h-3.5 w-3.5 text-slate-500" />
+          <label className="flex items-center gap-2 rounded-full border border-sky-200 bg-white px-3.5 py-1.5 focus-within:border-[#2952FF] focus-within:ring-2 focus-within:ring-[#2952FF]/15">
+            <Icon name="search" className="h-3.5 w-3.5 text-[#52525B]" />
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Buscar archivo, regla o mensaje"
               aria-label="Buscar hallazgos de SonarCloud por archivo, regla o mensaje"
-              className="w-full min-w-52 bg-transparent text-xs text-ink focus:outline-none"
+              className="w-full min-w-52 bg-transparent text-xs text-[#0A0A0A] placeholder:text-[#52525B]/60 focus:outline-none"
             />
           </label>
         </div>
@@ -188,7 +189,7 @@ export default function SonarQualityPanel({ sonar }) {
                 <tr key={issue.key}>
                   <td data-label="Severidad">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
                         SEVERITY_TONE[issue.severity] ?? SEVERITY_TONE.INFO
                       }`}
                     >
@@ -196,20 +197,22 @@ export default function SonarQualityPanel({ sonar }) {
                     </span>
                   </td>
                   <td data-label="Archivo">
-                    <span className="font-mono text-[11px] font-semibold text-slate-900" title={issue.file}>
+                    <span className="font-mono text-[11px] font-semibold text-[#0A0A0A]" title={issue.file}>
                       {shortSonarFile(issue.file)}
                     </span>
                     {issue.file && issue.file !== shortSonarFile(issue.file) ? (
-                      <span className="mt-0.5 block font-mono text-[10px] text-slate-500">{issue.file}</span>
+                      <span className="mt-0.5 block font-mono text-[10px] text-[#52525B]">{issue.file}</span>
                     ) : null}
                   </td>
-                  <td data-label="Línea" className="tabular-nums font-mono text-xs text-slate-500">
+                  <td data-label="Línea" className="tabular-nums font-mono text-xs text-[#52525B]">
                     {issue.line ?? '—'}
                   </td>
                   <td data-label="Regla">
-                    <code className="font-mono text-[11px] font-semibold text-brand">{issue.rule || '—'}</code>
+                    <code className="rounded bg-[#F0F9FF] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#2952FF]">
+                      {issue.rule || '—'}
+                    </code>
                   </td>
-                  <td data-label="Descripción" className="max-w-md whitespace-normal text-xs text-slate-500">
+                  <td data-label="Descripción" className="max-w-md whitespace-normal text-xs text-[#52525B]">
                     {issue.message || 'Sin descripción.'}
                   </td>
                 </tr>
@@ -217,7 +220,7 @@ export default function SonarQualityPanel({ sonar }) {
             </tbody>
           </table>
           {filteredIssues.length === 0 ? (
-            <p className="p-6 text-center text-sm text-slate-500">
+            <p className="p-6 text-center text-sm text-[#52525B]">
               {issues.length === 0
                 ? 'SonarCloud no reportó hallazgos abiertos para esta entrega.'
                 : 'No hay hallazgos que coincidan con el filtro o la búsqueda.'}
@@ -225,14 +228,6 @@ export default function SonarQualityPanel({ sonar }) {
           ) : null}
         </div>
       </GhBox>
-
-      <Disclosure
-        title="Gráficos de calidad"
-        subtitle="Distribución de hallazgos por severidad y métricas de mantenibilidad"
-        icon="chart"
-      >
-        <SonarCharts metrics={metrics} counts={counts} />
-      </Disclosure>
     </div>
   )
 }

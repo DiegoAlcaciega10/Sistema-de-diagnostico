@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import Icon from '../ui/Icon'
 
-export default function RepoTabsHeader({ tabs, activeId, onChange, label = 'Secciones del repositorio' }) {
+export default function RepoTabsHeader({ tabs, activeId, onChange, label = 'Secciones' }) {
   const tabRefs = useRef({})
 
   const handleKeyDown = (event, index) => {
@@ -31,7 +31,7 @@ export default function RepoTabsHeader({ tabs, activeId, onChange, label = 'Secc
     <div
       role="tablist"
       aria-label={label}
-      className="flex gap-1 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-[#F4F5F7] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {tabs.map((tab, index) => {
         const selected = activeId === tab.id
@@ -50,16 +50,20 @@ export default function RepoTabsHeader({ tabs, activeId, onChange, label = 'Secc
             disabled={tab.disabled}
             onClick={() => onChange(tab.id)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={`relative flex shrink-0 items-center gap-2 px-3 py-2.5 text-sm font-medium transition-colors after:absolute after:inset-x-2 after:bottom-0 after:border-b-2 ${
+            className={`btn-tactile flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold ${
               selected
-                ? 'text-brand after:border-brand'
-                : 'text-slate-500 after:border-transparent hover:text-slate-900'
-            } disabled:cursor-not-allowed disabled:opacity-50`}
+                ? 'bg-black text-white shadow-sm'
+                : 'text-[#52525B] hover:text-[#0A0A0A]'
+            } disabled:cursor-not-allowed disabled:opacity-40`}
           >
-            {tab.icon ? <Icon name={tab.icon} className="h-4 w-4" /> : null}
+            {tab.icon ? <Icon name={tab.icon} className={`h-3.5 w-3.5 ${selected ? 'text-[#6082FF]' : ''}`} /> : null}
             {tab.label}
             {typeof tab.count === 'number' ? (
-              <span className="rounded-full bg-indigo-50 px-2 py-0.5 font-mono text-[10px] text-slate-500">
+              <span
+                className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                  selected ? 'bg-[#2952FF] text-white' : 'bg-white text-[#52525B]'
+                }`}
+              >
                 {tab.count}
               </span>
             ) : null}

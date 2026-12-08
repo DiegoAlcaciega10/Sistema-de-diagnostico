@@ -1,84 +1,83 @@
 import GhBox from '../ui/GhBox'
 
-/** Tabla de extracción AST por clase Java con banderas de puntos ciegos. */
+/** Tabla de indicadores individuales por clase o interfaz Java. */
 export default function ClassMetricsTable({ classes = [], embedded = false }) {
   if (classes.length === 0) return null
 
   const table = (
-      <div className="diagnosis-table-wrapper" role="region" aria-label="Métricas QMOOD por clase" tabIndex={0}>
-        <table className="diagnosis-table">
-          <caption className="sr-only">Métricas L3 y alertas por clase Java</caption>
-          <thead>
-            <tr>
-              <th scope="col">Clase / Interfaz</th>
-              <th scope="col">Herencia</th>
-              <th scope="col">DAM</th>
-              <th scope="col">DCC</th>
-              <th scope="col">CAM</th>
-              <th scope="col">MOA</th>
-              <th scope="col">MFA</th>
-              <th scope="col">NOP</th>
-              <th scope="col">CIS</th>
-              <th scope="col">NOM</th>
-              <th scope="col">Puntos ciegos</th>
-            </tr>
-          </thead>
-          <tbody>
-            {classes.map((cls) => {
-              const parents = [cls.superclass, ...(cls.superInterfaces ?? [])].filter(Boolean)
-              return (
-                <tr key={cls.name}>
-                  <th scope="row">
-                    <span className="font-mono text-xs font-semibold text-slate-900">{cls.name}</span>
-                    <span className="ml-1.5 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-normal text-slate-500">
-                      {cls.kind ?? 'class'}
-                    </span>
-                  </th>
-                  <td data-label="Herencia" className="font-mono text-[11px] text-slate-500">
-                    {parents.length > 0 ? parents.join(', ') : '—'}
-                  </td>
-                  <td data-label="DAM" className="tabular-nums font-mono text-xs">{Number(cls.dam ?? 0).toFixed(2)}</td>
-                  <td data-label="DCC" className="tabular-nums font-mono text-xs">{cls.dcc ?? 0}</td>
-                  <td data-label="CAM" className="tabular-nums font-mono text-xs">{Number(cls.cam ?? 0).toFixed(2)}</td>
-                  <td data-label="MOA" className="tabular-nums font-mono text-xs">{cls.moa ?? 0}</td>
-                  <td data-label="MFA" className="tabular-nums font-mono text-xs">{Number(cls.mfa ?? 0).toFixed(2)}</td>
-                  <td data-label="NOP" className="tabular-nums font-mono text-xs">{cls.nop ?? 0}</td>
-                  <td data-label="CIS" className="tabular-nums font-mono text-xs">{cls.cis ?? 0}</td>
-                  <td data-label="NOM" className="tabular-nums font-mono text-xs">{cls.nom ?? 0}</td>
-                  <td data-label="Puntos ciegos">
-                    <div className="flex flex-wrap gap-1">
-                      {cls.isAnemic ? (
-                        <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-amber-800">
-                          Clase anémica
-                        </span>
-                      ) : null}
-                      {cls.usesInstanceof ? (
-                        <span className="rounded border border-rose-300 bg-rose-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-rose-800">
-                          Usa instanceof
-                        </span>
-                      ) : null}
-                      {!cls.isAnemic && !cls.usesInstanceof ? (
-                        <span className="font-mono text-[11px] text-slate-600/40">Sin alertas</span>
-                      ) : null}
-                    </div>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+    <div className="diagnosis-table-wrapper" role="region" aria-label="Indicadores por clase" tabIndex={0}>
+      <table className="diagnosis-table">
+        <caption className="sr-only">Indicadores de diseño y alertas por clase Java</caption>
+        <thead>
+          <tr>
+            <th scope="col">Clase / Interfaz</th>
+            <th scope="col">Hereda de</th>
+            <th scope="col" title="Proporción de atributos privados o protegidos (DAM)">Encapsulación</th>
+            <th scope="col" title="Otras clases del proyecto con las que se conecta (DCC)">Acoplamiento</th>
+            <th scope="col" title="Relación entre los métodos de la clase (CAM)">Cohesión</th>
+            <th scope="col" title="Atributos que referencian otras clases del proyecto (MOA)">Composición</th>
+            <th scope="col" title="Proporción de métodos heredados que aprovecha (MFA)">Herencia útil</th>
+            <th scope="col" title="Métodos abstractos, de interfaz o sobrescritos (NOP)">Polimorfismo</th>
+            <th scope="col" title="Métodos públicos propios de la clase (CIS)">Métodos públicos</th>
+            <th scope="col" title="Cantidad total de métodos propios (NOM)">Total métodos</th>
+            <th scope="col">Alertas</th>
+          </tr>
+        </thead>
+        <tbody>
+          {classes.map((cls) => {
+            const parents = [cls.superclass, ...(cls.superInterfaces ?? [])].filter(Boolean)
+            return (
+              <tr key={cls.name}>
+                <th scope="row">
+                  <span className="font-mono text-xs font-semibold text-[#0A0A0A]">{cls.name}</span>
+                  <span className="ml-1.5 rounded-full border border-sky-200 bg-[#F0F9FF] px-2 py-0.5 font-mono text-[10px] font-normal text-[#52525B]">
+                    {cls.kind ?? 'class'}
+                  </span>
+                </th>
+                <td data-label="Hereda de" className="font-mono text-[11px] text-[#52525B]">
+                  {parents.length > 0 ? parents.join(', ') : '—'}
+                </td>
+                <td data-label="Encapsulación" className="tabular-nums font-mono text-xs">{Number(cls.dam ?? 0).toFixed(2)}</td>
+                <td data-label="Acoplamiento" className="tabular-nums font-mono text-xs">{cls.dcc ?? 0}</td>
+                <td data-label="Cohesión" className="tabular-nums font-mono text-xs">{Number(cls.cam ?? 0).toFixed(2)}</td>
+                <td data-label="Composición" className="tabular-nums font-mono text-xs">{cls.moa ?? 0}</td>
+                <td data-label="Herencia útil" className="tabular-nums font-mono text-xs">{Number(cls.mfa ?? 0).toFixed(2)}</td>
+                <td data-label="Polimorfismo" className="tabular-nums font-mono text-xs">{cls.nop ?? 0}</td>
+                <td data-label="Métodos públicos" className="tabular-nums font-mono text-xs">{cls.cis ?? 0}</td>
+                <td data-label="Total métodos" className="tabular-nums font-mono text-xs">{cls.nom ?? 0}</td>
+                <td data-label="Alertas">
+                  <div className="flex flex-wrap gap-1">
+                    {cls.isAnemic ? (
+                      <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                        Solo getters/setters
+                      </span>
+                    ) : null}
+                    {cls.usesInstanceof ? (
+                      <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+                        Usa instanceof
+                      </span>
+                    ) : null}
+                    {!cls.isAnemic && !cls.usesInstanceof ? (
+                      <span className="text-[11px] text-[#52525B]/55">Sin alertas</span>
+                    ) : null}
+                  </div>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
   )
 
-  // Dentro de una sección desplegable se muestra solo la tabla, sin repetir el encabezado.
   if (embedded) return table
 
   return (
     <GhBox
-      title="Extracción AST por clase / interfaz"
-      subtitle="Métricas L3 individuales y banderas de control (clase anémica e instanceof)"
+      title="Detalle por clase o interfaz"
+      subtitle="Indicadores individuales y posibles alertas de diseño"
       actions={
-        <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-brand">
+        <span className="rounded-full bg-[#F0F9FF] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#2952FF]">
           {classes.length} entidad(es)
         </span>
       }

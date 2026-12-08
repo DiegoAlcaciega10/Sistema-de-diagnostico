@@ -16,8 +16,8 @@ export default function PillarCard({ pillar, compact = false }) {
     >
       <div>
         <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-slate-500">Puntaje estimado del pilar</span>
-          <span className="font-mono font-semibold text-brand">{scoreOutOfTen} / 10</span>
+          <span className="font-semibold text-[#52525B]">Puntaje del pilar</span>
+          <span className="font-mono font-bold text-[#2952FF]">{scoreOutOfTen} / 10</span>
         </div>
         <progress
           className="progress-editorial mt-2"
@@ -25,22 +25,24 @@ export default function PillarCard({ pillar, compact = false }) {
           max="100"
           aria-label={`Estimación de dominio en ${pillar.name}`}
         />
-        <p className="mt-1.5 text-[11px] text-slate-500">
-          Umbral de referencia:{' '}
-          <span className="font-mono font-semibold text-slate-900">{(pillar.threshold * 10).toFixed(1)} / 10</span>
+        <p className="mt-1.5 text-[11px] text-[#52525B]">
+          Meta sugerida:{' '}
+          <span className="font-mono font-semibold text-[#0A0A0A]">{(pillar.threshold * 10).toFixed(1)} / 10</span>
         </p>
       </div>
 
       {metrics.length > 0 ? (
         <div className="mt-4">
-          <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-            Métricas QMOOD L3 asociadas
-          </p>
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <p className="mb-2 text-[11px] font-semibold text-[#52525B]">Indicadores evaluados</p>
+          <dl className="grid grid-cols-2 gap-2">
             {metrics.map((metric) => (
-              <div key={metric.id} className="rounded border border-slate-200 bg-slate-50 px-2.5 py-2">
-                <dt className="font-mono text-[10px] font-bold text-brand">{metric.label}</dt>
-                <dd className="tabular-nums mt-0.5 font-mono text-xs font-semibold text-slate-900">{metric.value}</dd>
+              <div
+                key={metric.id}
+                className="rounded-xl border border-sky-200/70 bg-[#F0F9FF] px-2.5 py-2"
+                title={metric.label}
+              >
+                <dt className="truncate text-[10px] font-semibold text-[#52525B]">{metric.name ?? metric.label}</dt>
+                <dd className="tabular-nums mt-0.5 font-mono text-xs font-bold text-[#0A0A0A]">{metric.value}</dd>
               </div>
             ))}
           </dl>
@@ -49,17 +51,15 @@ export default function PillarCard({ pillar, compact = false }) {
 
       {!compact && attributes.length > 0 ? (
         <div className="mt-4">
-          <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-            Atributos L1 impactados
-          </p>
+          <p className="mb-2 text-[11px] font-semibold text-[#52525B]">Dimensiones que impacta</p>
           <div className="flex flex-wrap gap-2">
             {attributes.map((attr) => (
               <span
                 key={attr.id}
-                className="inline-flex items-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-600"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(10,10,10,0.08)] bg-white px-2.5 py-1 text-[11px] text-[#52525B]"
               >
                 {attr.label}:{' '}
-                <strong className="tabular-nums font-mono font-semibold text-ink">
+                <strong className="tabular-nums font-mono font-semibold text-[#0A0A0A]">
                   {attr.value > 0 ? '+' : ''}
                   {Number(attr.value ?? 0).toFixed(2)}
                 </strong>
@@ -68,7 +68,6 @@ export default function PillarCard({ pillar, compact = false }) {
           </div>
         </div>
       ) : null}
-
     </GhBox>
   )
 }

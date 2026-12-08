@@ -1,45 +1,34 @@
 import HexagonalNodesChart from '../charts/HexagonalNodesChart'
 import GhBox from '../ui/GhBox'
-import MethodologicalBanner from '../ui/MethodologicalBanner'
 import StatusBadge from '../ui/StatusBadge'
 
 export default function ComputationalThinkingCard({ data }) {
+  const dimensions = data?.dimensions ?? []
+
   return (
     <GhBox
-      title="Estimación Interpretativa de Pensamiento Computacional"
-      subtitle="Observaciones aproximadas derivadas de evidencias AST en Java (.java / .zip)."
-      actions={
-        <span className="rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-[10px] text-brand">
-          Prompt {data.promptVersion}
-        </span>
-      }
+      title="Pensamiento computacional"
+      subtitle="Habilidades observadas en la solución"
       bodyClassName="p-4"
     >
-      <MethodologicalBanner tone="interpretation" title="No es una medición psicométrica ni una calificación">
-        Esta estimación es interpretativa y aproximada. Se sustenta únicamente en indicios estructurales del archivo
-        entregado; no mide directamente la capacidad cognitiva del estudiante ni sustituye la valoración pedagógica.
-      </MethodologicalBanner>
-
-      <div className="mt-4 rounded-md border border-slate-200 bg-slate-50/60 p-3">
-        <HexagonalNodesChart dimensions={data.dimensions} />
+      <div className="rounded-2xl border border-[rgba(10,10,10,0.07)] bg-[#F6F7F9] p-3">
+        <HexagonalNodesChart dimensions={dimensions} />
       </div>
 
       <dl className="mt-4 space-y-2">
-        {data.dimensions.map((dimension) => (
-          <div key={dimension.name} className="rounded-md border border-slate-200 p-3">
+        {dimensions.map((dimension) => (
+          <div
+            key={dimension.name}
+            className="rounded-2xl border border-[rgba(10,10,10,0.07)] bg-white p-3.5"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <dt className="text-xs font-semibold text-slate-900">{dimension.name}</dt>
+              <dt className="text-xs font-semibold text-[#0A0A0A]">{dimension.name}</dt>
               <StatusBadge level={dimension.level} />
             </div>
-            <dd className="mt-1.5 text-xs leading-relaxed text-slate-500">{dimension.evidence}</dd>
-            <p className="mt-1.5 text-[10px] leading-relaxed text-slate-500">{dimension.reference}</p>
+            <dd className="mt-1.5 text-xs leading-relaxed text-[#52525B]">{dimension.evidence}</dd>
           </div>
         ))}
       </dl>
-
-      <blockquote className="mt-4 border-l-2 border-white/20 pl-3 text-[11px] italic leading-relaxed text-slate-500">
-        {data.citation}
-      </blockquote>
     </GhBox>
   )
 }

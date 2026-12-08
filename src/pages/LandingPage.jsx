@@ -1,95 +1,120 @@
-import ChevronPipeline from '../components/charts/ChevronPipeline'
 import Button from '../components/ui/Button'
-import GhBox from '../components/ui/GhBox'
 import Icon from '../components/ui/Icon'
-import { PILLARS, PIPELINE_STEPS } from '../data/mockData'
+
+const PILLAR_CARDS = [
+  {
+    id: 'abstraction',
+    number: '01',
+    title: 'Abstracción',
+    description: 'Clases e interfaces claras, pensadas para modelar el problema real.',
+    icon: 'layers',
+    tint: 'bg-white border-[rgba(10,10,10,0.08)]',
+  },
+  {
+    id: 'encapsulation',
+    number: '02',
+    title: 'Encapsulación',
+    description: 'Protección del estado interno y relaciones limpias entre clases.',
+    icon: 'lock',
+    tint: 'bg-[#F0F9FF] border-sky-200/80',
+  },
+  {
+    id: 'inheritance',
+    number: '03',
+    title: 'Herencia',
+    description: 'Jerarquías simples y reutilizables pensadas para crecer sin enredos.',
+    icon: 'branch',
+    tint: 'bg-white border-[rgba(10,10,10,0.08)]',
+  },
+  {
+    id: 'polymorphism',
+    number: '04',
+    title: 'Polimorfismo',
+    description: 'Contratos flexibles que reemplazan condicionales repetitivos.',
+    icon: 'network',
+    tint: 'bg-[#F0F9FF] border-sky-200/80',
+  },
+]
 
 export default function LandingPage({ onNavigate, isAuthenticated = false, onOpenPanel }) {
-  return (
-    <main>
-      <section className="border-b border-slate-300 bg-white">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:px-8 lg:py-16">
-          <div>
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand">
-              diagnóstico-formativo / java / qmood / poo
-            </p>
-            <h1 className="mt-3 text-4xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-5xl">
-              Cuando el código se enreda,{' '}
-              <span className="font-semibold text-brand">se puede diagnosticar</span>
-            </h1>
-            <p className="mt-5 max-w-2xl text-sm leading-relaxed text-slate-600">
-              Una plataforma académica que transforma cada entrega <code className="font-mono text-brand">.java</code> o{' '}
-              <code className="font-mono text-brand">.zip</code> en evidencia comprensible mediante el modelo QMOOD
-              (11 métricas L3, matriz L12, OQI y TDPI): identifica dificultades en los pilares de la POO y en el
-              pensamiento computacional, sin convertir la estimación en una calificación.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-2">
-              <Button
-                icon="chevronRight"
-                iconPosition="right"
-                onClick={() => (isAuthenticated ? onOpenPanel() : onNavigate('login'))}
-              >
-                {isAuthenticated ? 'Ir a mi panel' : 'Acceder al sistema'}
-              </Button>
-              <Button
-                variant="secondary"
-                icon="file"
-                onClick={() => (isAuthenticated ? onOpenPanel() : onNavigate('login'))}
-              >
-                Explorar la demo
-              </Button>
-            </div>
-            <p className="mt-4 text-xs text-slate-600/60">
-              Accesos institucionales: Administrador y Docente · Análisis AST Java con tree-sitter
-            </p>
-          </div>
+  const handleEnter = () => (isAuthenticated ? onOpenPanel() : onNavigate('login'))
 
-          <GhBox
-            title="Pipeline de análisis"
-            subtitle="Etapas trazables para proyectos Java (.java / .zip)"
-            actions={
-              <span className="rounded-full border border-slate-300 bg-white px-2 py-0.5 font-mono text-[10px] text-brand">
-                QMOOD
-              </span>
-            }
-            bodyClassName="p-4"
-          >
-            <ChevronPipeline steps={PIPELINE_STEPS} title="Pipeline de análisis" />
-            <p className="mt-4 border-t border-slate-300 pt-3 text-[11px] leading-relaxed text-slate-600/70">
-              Cada salida se presenta como estimación pedagógica contrastable con evidencias AST y métricas QMOOD,
-              nunca como sustituto del juicio docente.
-            </p>
-          </GhBox>
+  return (
+    <main className="panel-enter bg-white text-[#0A0A0A]">
+      {/* Hero centrado */}
+      <section className="mx-auto max-w-4xl px-4 pb-12 pt-14 text-center sm:px-6 sm:pt-20 lg:px-8">
+        <span className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-[#F0F9FF] px-3.5 py-1 text-xs font-semibold text-[#2952FF]">
+          Diagnóstico formativo en Java
+        </span>
+        <h1 className="mt-5 font-[Plus_Jakarta_Sans] text-[clamp(2.25rem,5vw,4rem)] font-extrabold leading-[1.06] tracking-[-0.035em] text-[#0A0A0A]">
+          Diagnóstico que funciona.{' '}
+          <span className="inline-block font-[Archivo] font-extrabold tracking-[-0.02em] text-[#2952FF]">
+            Punto.
+          </span>
+        </h1>
+        <p className="mx-auto mt-4 max-w-xl text-base font-normal leading-7 text-[#52525B] sm:text-lg">
+          Sube entregas en Java y obtén una lectura clara del diseño orientado a objetos para acompañar a tus estudiantes.
+        </p>
+        <div className="mt-7 flex justify-center">
+          <Button icon="chevronRight" iconPosition="right" onClick={handleEnter}>
+            {isAuthenticated ? 'Ir a mi panel' : 'Acceder al sistema'}
+          </Button>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      {/* Tarjetas serenas y equilibradas */}
+      <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {PILLAR_CARDS.map((card) => (
+            <article
+              key={card.id}
+              className={`card-interactive flex min-h-[210px] flex-col justify-between rounded-2xl border p-6 shadow-[var(--shadow-card)] ${card.tint}`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-200/80 bg-white text-[#2952FF]">
+                  <Icon name={card.icon} className="h-4 w-4" />
+                </span>
+                <span className="font-mono text-xs font-semibold text-[#52525B]/60">{card.number}</span>
+              </div>
+
+              <div className="mt-6">
+                <h2 className="text-base font-bold tracking-[-0.02em] text-[#0A0A0A]">{card.title}</h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#52525B]">{card.description}</p>
+              </div>
+
+              <div className="mt-5 pt-3 border-t border-[rgba(10,10,10,0.06)]">
+                <button
+                  type="button"
+                  onClick={handleEnter}
+                  className="btn-tactile inline-flex items-center gap-1 text-xs font-semibold text-[#2952FF] hover:text-[#1D40D8]"
+                >
+                  Ver más
+                  <Icon name="chevronRight" className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* Cierre sereno */}
+      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+        <div className="flex flex-col items-start justify-between gap-5 rounded-2xl border border-sky-200/80 bg-[#F0F9FF] px-6 py-7 sm:flex-row sm:items-center sm:px-8">
           <div>
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand">cuatro pilares / poo</p>
-            <h2 className="mt-1.5 text-2xl font-semibold text-slate-900">
-              Una mirada integral del aprendizaje
+            <p className="text-xs font-semibold text-[#2952FF]">Evaluación formativa</p>
+            <h2 className="mt-1 text-lg font-bold tracking-[-0.02em] text-[#0A0A0A] sm:text-xl">
+              Sube un archivo .java o .zip y obtén el diagnóstico al instante.
             </h2>
           </div>
-          <p className="max-w-xl text-xs text-slate-600/70">
-            Cada pilar se estima a partir de métricas QMOOD L3/L1, evidencias AST en Java y alertas de antipatrones,
-            con umbrales de referencia consultables en modo solo lectura.
-          </p>
-        </div>
-
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {PILLARS.map((pillar, index) => (
-            <GhBox key={pillar.id} bodyClassName="p-4">
-              <div className="flex items-center justify-between">
-                <span className="flex h-7 w-7 items-center justify-center rounded bg-indigo-50 text-brand">
-                  <Icon name={['layers', 'lock', 'branch', 'network'][index]} className="h-4 w-4" />
-                </span>
-                <span className="font-mono text-[10px] text-slate-600/50">0{index + 1}</span>
-              </div>
-              <h3 className="mt-3 text-sm font-semibold text-slate-900">{pillar.name}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600/70">{pillar.description}</p>
-            </GhBox>
-          ))}
+          <Button
+            variant="primary"
+            icon="chevronRight"
+            iconPosition="right"
+            className="shrink-0"
+            onClick={handleEnter}
+          >
+            {isAuthenticated ? 'Ir a mi panel' : 'Empezar ahora'}
+          </Button>
         </div>
       </section>
     </main>

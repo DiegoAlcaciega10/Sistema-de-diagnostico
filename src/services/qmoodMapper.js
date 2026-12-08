@@ -2,182 +2,183 @@ import { QMOOD_L1, QMOOD_L3 } from '../data/qmood'
 import { normalizeSonarReport } from './sonarMapper'
 
 const PILLAR_META = {
-  abstraction: {
-    description: 'Modelado de contratos esenciales mediante CAM, MOA, DSC y profundidad jerárquica.',
-    threshold: 0.6,
-  },
-  encapsulation: {
-    description: 'Ocultamiento del estado interno y acoplamiento controlado (DAM, DCC, MFA, CIS).',
-    threshold: 0.65,
-  },
-  inheritance: {
-    description: 'Reutilización estructural y extensión mediante jerarquías de clases (DSC, NOH, ANA, MFA).',
-    threshold: 0.6,
-  },
-  polymorphism: {
-    description: 'Despacho dinámico e interfaces/sobrescrituras frente a condicionales de tipo (NOP, MFA, CAM, NOM).',
-    threshold: 0.6,
-  },
+ abstraction: {
+  description: 'Modelado claro de clases, interfaces y responsabilidades del dominio.',
+  threshold: 0.6,
+ },
+ encapsulation: {
+  description: 'Protección de datos internos y control de dependencias entre clases.',
+  threshold: 0.65,
+ },
+ inheritance: {
+  description: 'Reutilización y extensión ordenada mediante jerarquías de clases.',
+  threshold: 0.6,
+ },
+ polymorphism: {
+  description: 'Uso de interfaces y sobrescritura en lugar de condicionales repetitivos.',
+  threshold: 0.6,
+ },
 }
 
 const OVERALL_LEVEL = (pillars) => {
-  if (!pillars.length) return 'En desarrollo'
-  const avg = pillars.reduce((sum, item) => sum + item.score, 0) / pillars.length
-  if (avg >= 0.7) return 'Satisfactorio'
-  if (avg >= 0.45) return 'En desarrollo'
-  return 'Deficiente'
+ if (!pillars.length) return 'En desarrollo'
+ const avg = pillars.reduce((sum, item) => sum + item.score, 0) / pillars.length
+ if (avg >= 0.7) return 'Satisfactorio'
+ if (avg >= 0.45) return 'En desarrollo'
+ return 'Deficiente'
 }
 
 const buildClassAstSummary = (classes) => {
-  if (!classes || classes.length === 0) {
-    return {
-      code: '// No se encontraron declaraciones de clase o interfaz en el archivo.',
-      astNodes: ['compilation_unit: 0 entidades'],
-      highlightLines: [],
-    }
-  }
-
-  const lines = classes.slice(0, 6).map((cls) => {
-    const parent = cls.superclass ? ` extends ${cls.superclass}` : ''
-    const ifaces = cls.super_interfaces?.length ? ` implements ${cls.super_interfaces.join(', ')}` : ''
-    return `${cls.kind === 'interface' ? 'interface' : cls.kind === 'abstract_class' ? 'abstract class' : 'class'} ${cls.name}${parent}${ifaces} { /* NOM=${cls.metrics?.nom ?? 0}, DAM=${cls.metrics?.dam ?? 0}, NOP=${cls.metrics?.nop ?? 0} */ }`
-  })
-
-  const astNodes = classes.slice(0, 4).flatMap((cls) => [
-    `${cls.kind === 'interface' ? 'interface_declaration' : 'class_declaration'}: ${cls.name}`,
-    ...(cls.is_anemic ? [`anemic_class: ${cls.name}`] : []),
-    ...(cls.uses_instanceof ? [`instanceof_expression: ${cls.name}`] : []),
-  ])
-
+ if (!classes || classes.length === 0) {
   return {
-    code: lines.join('\n'),
-    astNodes: astNodes.slice(0, 6),
-    highlightLines: [1],
+   code: '// No se encontraron declaraciones de clase o interfaz en el archivo.',
+   astNodes: ['compilation_unit: 0 entidades'],
+   highlightLines: [],
   }
+ }
+
+ const lines = classes.slice(0, 6).map((cls) => {
+  const parent = cls.superclass ? ` extends ${cls.superclass}` : ''
+  const ifaces = cls.super_interfaces?.length ? ` implements ${cls.super_interfaces.join(', ')}` : ''
+  return `${cls.kind === 'interface' ? 'interface' : cls.kind === 'abstract_class' ? 'abstract class' : 'class'} ${cls.name}${parent}${ifaces} { /* NOM=${cls.metrics?.nom ?? 0}, DAM=${cls.metrics?.dam ?? 0}, NOP=${cls.metrics?.nop ?? 0} */ }`
+ })
+
+ const astNodes = classes.slice(0, 4).flatMap((cls) => [
+  `${cls.kind === 'interface' ? 'interface_declaration' : 'class_declaration'}: ${cls.name}`,
+  ...(cls.is_anemic ? [`anemic_class: ${cls.name}`] : []),
+  ...(cls.uses_instanceof ? [`instanceof_expression: ${cls.name}`] : []),
+ ])
+
+ return {
+  code: lines.join('\n'),
+  astNodes: astNodes.slice(0, 6),
+  highlightLines: [1],
+ }
 }
 
 /** Convierte el ProjectReport real del backend FastAPI al formato del diagnóstico visual. */
 export function mapReportToDiagnosis({ studentId, fileName, report }) {
-  const l3 = report.l3 ?? {}
-  const l2 = report.l3_normalized ?? {}
-  const l1 = report.l1 ?? {}
-  const classes = (report.classes ?? []).map((cls) => ({
-    name: cls.name,
-    kind: cls.kind === 'abstract_class' ? 'abstract class' : cls.kind,
-    superclass: cls.superclass,
-    superInterfaces: cls.super_interfaces ?? [],
-    dam: cls.metrics?.dam ?? 0,
-    dcc: cls.metrics?.dcc ?? 0,
-    cam: cls.metrics?.cam ?? 0,
-    moa: cls.metrics?.moa ?? 0,
-    mfa: cls.metrics?.mfa ?? 0,
-    nop: cls.metrics?.nop ?? 0,
-    cis: cls.metrics?.cis ?? 0,
-    nom: cls.metrics?.nom ?? 0,
-    isAnemic: Boolean(cls.is_anemic),
-    usesInstanceof: Boolean(cls.uses_instanceof),
-    filePath: cls.file_path,
-    instanceofLines: cls.instanceof_lines ?? [],
-    sourceCode: cls.source_code ?? '',
-  }))
+ const l3 = report.l3 ?? {}
+ const l2 = report.l3_normalized ?? {}
+ const l1 = report.l1 ?? {}
+ const classes = (report.classes ?? []).map((cls) => ({
+  name: cls.name,
+  kind: cls.kind === 'abstract_class' ? 'abstract class' : cls.kind,
+  superclass: cls.superclass,
+  superInterfaces: cls.super_interfaces ?? [],
+  dam: cls.metrics?.dam ?? 0,
+  dcc: cls.metrics?.dcc ?? 0,
+  cam: cls.metrics?.cam ?? 0,
+  moa: cls.metrics?.moa ?? 0,
+  mfa: cls.metrics?.mfa ?? 0,
+  nop: cls.metrics?.nop ?? 0,
+  cis: cls.metrics?.cis ?? 0,
+  nom: cls.metrics?.nom ?? 0,
+  isAnemic: Boolean(cls.is_anemic),
+  usesInstanceof: Boolean(cls.uses_instanceof),
+  filePath: cls.file_path,
+  instanceofLines: cls.instanceof_lines ?? [],
+  sourceCode: cls.source_code ?? '',
+ }))
 
-  const evidence = buildClassAstSummary(report.classes)
-  const sourceClass =
-    (report.classes ?? []).find((cls) => cls.uses_instanceof) ??
-    (report.classes ?? []).find((cls) => cls.is_anemic) ??
-    report.classes?.[0]
-  if (sourceClass?.source_code) {
-    evidence.code = sourceClass.source_code
-    evidence.highlightLines = sourceClass.instanceof_lines ?? []
-    evidence.astNodes = [
-      `${sourceClass.kind === 'interface' ? 'interface_declaration' : 'class_declaration'}: ${sourceClass.name}`,
-      ...(sourceClass.is_anemic ? [`anemic_class: ${sourceClass.name}`] : []),
-      ...(sourceClass.uses_instanceof ? [`instanceof_expression: ${sourceClass.name}`] : []),
-    ]
-  }
+ const evidence = buildClassAstSummary(report.classes)
+ const sourceClass =
+  (report.classes ?? []).find((cls) => cls.uses_instanceof) ??
+  (report.classes ?? []).find((cls) => cls.is_anemic) ??
+  report.classes?.[0]
+ if (sourceClass?.source_code) {
+  evidence.code = sourceClass.source_code
+  evidence.highlightLines = sourceClass.instanceof_lines ?? []
+  evidence.astNodes = [
+   `${sourceClass.kind === 'interface' ? 'interface_declaration' : 'class_declaration'}: ${sourceClass.name}`,
+   ...(sourceClass.is_anemic ? [`anemic_class: ${sourceClass.name}`] : []),
+   ...(sourceClass.uses_instanceof ? [`instanceof_expression: ${sourceClass.name}`] : []),
+  ]
+ }
 
-  const pillars = (report.pillars ?? []).map((pillar) => {
-    const meta = PILLAR_META[pillar.id] ?? { description: '', threshold: 0.6 }
-    return {
-      id: pillar.id,
-      name: pillar.name,
-      description: meta.description,
-      score: Number(((pillar.score ?? 0) / 10).toFixed(2)),
-      level: pillar.level,
-      threshold: meta.threshold,
-      metrics: (pillar.metrics_used ?? []).map((metricId) => {
-        const def = QMOOD_L3.find((item) => item.id === metricId)
-        return {
-          id: metricId,
-          label: def?.label ?? metricId.toUpperCase(),
-          value: l3[metricId] ?? 0,
-        }
-      }),
-      attributes: (pillar.l1_attributes ?? []).map((attrId) => {
-        const def = QMOOD_L1.find((item) => item.id === attrId)
-        return {
-          id: attrId,
-          label: def?.label ?? attrId,
-          value: l1[attrId] ?? 0,
-        }
-      }),
-      evidence,
-    }
-  })
-
-  const alertSuggestions = (report.alerts ?? []).map((alert) => ({
-    id: `sug-${alert.id}`,
-    pillar: alert.pillar,
-    title: alert.title,
-    detail: alert.detail,
-    evidenceRef:
-      alert.affected_classes?.length > 0
-        ? `Clases afectadas: ${alert.affected_classes.join(', ')}`
-        : `${fileName} · DSC=${l3.dsc ?? 0}`,
-  }))
-
-  const lowestPillars = [...pillars]
-    .sort((a, b) => a.score - b.score)
-    .slice(0, Math.max(0, 3 - alertSuggestions.length))
-    .map((pillar) => ({
-      id: `sug-pillar-${pillar.id}`,
-      pillar: pillar.name,
-      title: `Reforzar ${pillar.name.toLowerCase()}`,
-      detail: `El puntaje estimado en ${pillar.name} es ${(pillar.score * 10).toFixed(1)}/10. Revise las métricas L3 asociadas para incrementar la calidad estructural.`,
-      evidenceRef: pillar.metrics.map((m) => `${m.label}=${m.value}`).join(', '),
-    }))
-
+ const pillars = (report.pillars ?? []).map((pillar) => {
+  const meta = PILLAR_META[pillar.id] ?? { description: '', threshold: 0.6 }
   return {
-    id: `dia-${studentId}`,
-    studentId,
-    fileName,
-    analyzedAt: (report.analyzed_at ?? new Date().toISOString()).slice(0, 10),
-    overallLevel: OVERALL_LEVEL(pillars),
-    sonar: normalizeSonarReport(report.sonar ?? null),
-    qmood: {
-      l3,
-      l2,
-      l1,
-      oqi: report.indices?.oqi ?? 0,
-      tdpi: report.indices?.tdpi ?? 0,
-      alerts: report.alerts ?? [],
-      classes,
-    },
-    pillars,
-    aiSuggestions: {
-      promptVersion: 'AST-QMOOD-v1',
-      items: [...alertSuggestions, ...lowestPillars],
-    },
-    computationalThinking: {
-      promptVersion: 'PC-QMOOD-v1',
-      dimensions: (report.ct_dimensions ?? []).map((dim) => ({
-        name: dim.name,
-        level: dim.level,
-        evidence: dim.evidence,
-        reference: dim.reference,
-      })),
-      citation:
-        'Wing, J. M. (2006). Computational thinking. Communications of the ACM, 49(3), 33–35. https://doi.org/10.1145/1118178.1118215',
-    },
+   id: pillar.id,
+   name: pillar.name,
+   description: meta.description,
+   score: Number(((pillar.score ?? 0) / 10).toFixed(2)),
+   level: pillar.level,
+   threshold: meta.threshold,
+   metrics: (pillar.metrics_used ?? []).map((metricId) => {
+    const def = QMOOD_L3.find((item) => item.id === metricId)
+    return {
+     id: metricId,
+     label: def?.label ?? metricId.toUpperCase(),
+     name: def?.name ?? def?.label ?? metricId,
+     value: l3[metricId] ?? 0,
+    }
+   }),
+   attributes: (pillar.l1_attributes ?? []).map((attrId) => {
+    const def = QMOOD_L1.find((item) => item.id === attrId)
+    return {
+     id: attrId,
+     label: def?.label ?? attrId,
+     value: l1[attrId] ?? 0,
+    }
+   }),
+   evidence,
   }
+ })
+
+ const alertSuggestions = (report.alerts ?? []).map((alert) => ({
+  id: `sug-${alert.id}`,
+  pillar: alert.pillar,
+  title: alert.title,
+  detail: alert.detail,
+  evidenceRef:
+   alert.affected_classes?.length > 0
+    ? `Clases afectadas: ${alert.affected_classes.join(', ')}`
+    : `${fileName} · ${l3.dsc ?? 0} clase(s)`,
+ }))
+
+ const lowestPillars = [...pillars]
+  .sort((a, b) => a.score - b.score)
+  .slice(0, Math.max(0, 3 - alertSuggestions.length))
+  .map((pillar) => ({
+   id: `sug-pillar-${pillar.id}`,
+   pillar: pillar.name,
+   title: `Reforzar ${pillar.name.toLowerCase()}`,
+   detail: `El puntaje en ${pillar.name} es ${(pillar.score * 10).toFixed(1)}/10. Conviene revisar sus indicadores de diseño para mejorar la claridad del código.`,
+   evidenceRef: pillar.metrics.map((m) => `${m.name}: ${m.value}`).join(' · '),
+  }))
+
+ return {
+  id: `dia-${studentId}`,
+  studentId,
+  fileName,
+  analyzedAt: (report.analyzed_at ?? new Date().toISOString()).slice(0, 10),
+  overallLevel: OVERALL_LEVEL(pillars),
+  sonar: normalizeSonarReport(report.sonar ?? null),
+  qmood: {
+   l3,
+   l2,
+   l1,
+   oqi: report.indices?.oqi ?? 0,
+   tdpi: report.indices?.tdpi ?? 0,
+   alerts: report.alerts ?? [],
+   classes,
+  },
+  pillars,
+  aiSuggestions: {
+   promptVersion: 'AST-QMOOD-v1',
+   items: [...alertSuggestions, ...lowestPillars],
+  },
+  computationalThinking: {
+   promptVersion: 'PC-QMOOD-v1',
+   dimensions: (report.ct_dimensions ?? []).map((dim) => ({
+    name: dim.name,
+    level: dim.level,
+    evidence: dim.evidence,
+    reference: dim.reference,
+   })),
+   citation:
+    'Wing, J. M. (2006). Computational thinking. Communications of the ACM, 49(3), 33–35. https://doi.org/10.1145/1118178.1118215',
+  },
+ }
 }
