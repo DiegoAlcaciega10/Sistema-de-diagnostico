@@ -171,4 +171,36 @@ El proyecto incluye telemetría ligera en el backend (`/api/salud` y `/api/salud
 
 ---
 
+### 6. Exponer la aplicación en internet con Cloudflare Tunnel *(opcional)*
+
+Si deseas compartir tu aplicación local en vivo (para demos, pruebas desde otros dispositivos o exposiciones) sin subirla a la nube ni abrir puertos del router, el proyecto ya está configurado con un proxy en `vite.config.js` (`/api` → `http://localhost:8000`) y `allowedHosts: ['.trycloudflare.com']` para que **todo funcione por un solo túnel**.
+
+#### Paso 1: Instalar `cloudflared` (solo una vez)
+En PowerShell:
+```powershell
+winget install --id Cloudflare.cloudflared
+```
+*(Abre una terminal nueva al finalizar para que reconozca el comando `cloudflared`.)*
+
+#### Paso 2: Mantener activos el Backend y el Frontend
+- **Terminal 1 (Backend):** `uvicorn app.main:app --reload` en `http://localhost:8000`
+- **Terminal 2 (Frontend):** `npm run dev` en `http://localhost:5173`
+
+> Asegúrate de no tener `VITE_API_URL=http://localhost:8000` en `.env` (déjalo vacío o sin definir) para que el navegador use las rutas relativas `/api` a través del túnel.
+
+#### Paso 3: Abrir el túnel público (Terminal 3)
+```powershell
+cloudflared tunnel --url http://localhost:5173
+```
+En pocos segundos aparecerá una URL pública con HTTPS (`https://....trycloudflare.com`) que puedes abrir desde cualquier computadora o celular.
+
+#### *(Opcional)* Exponer también Grafana
+En una **Terminal 4** ejecuta:
+```powershell
+cloudflared tunnel --url http://localhost:3000
+```
+Para cerrar cualquier túnel, presiona **`Ctrl + C`** en su terminal.
+
+---
+
 Consulte `backend/README.md` para el detalle de rutas, reglas de acceso y ejecución de pruebas (`pytest`).

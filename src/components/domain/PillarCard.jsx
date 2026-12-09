@@ -44,7 +44,9 @@ export default function PillarCard({ pillar, compact = false }) {
                 <dt className="truncate font-mono text-[10px] font-bold tracking-wide text-[#52525B]">
                   {metric.label}
                 </dt>
-                <dd className="tabular-nums mt-0.5 font-mono text-xs font-bold text-[#0A0A0A]">{metric.value}</dd>
+                <dd className="tabular-nums mt-0.5 font-mono text-xs font-bold text-[#0A0A0A]">
+                  {Number(metric.value ?? 0).toFixed(2)}
+                </dd>
               </div>
             ))}
           </dl>

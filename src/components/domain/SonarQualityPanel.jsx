@@ -2,13 +2,11 @@ import { useMemo, useState } from 'react'
 import {
   SEVERITY_LABEL,
   SEVERITY_TONE,
-  SONAR_METRIC_CARDS,
   SONAR_SEVERITIES,
   shortSonarFile,
 } from '../../services/sonarMapper'
 import SonarCharts from '../charts/SonarCharts'
 import Disclosure from '../ui/Disclosure'
-import GhBox from '../ui/GhBox'
 import Icon from '../ui/Icon'
 import MethodologicalBanner from '../ui/MethodologicalBanner'
 import StatCard from '../ui/StatCard'
@@ -88,42 +86,73 @@ export default function SonarQualityPanel({ sonar }) {
 
   return (
     <div className="panel-enter space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {SONAR_METRIC_CARDS.map((card) => (
+      <section aria-label="Métricas de tamaño y mantenibilidad del código" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div
+          className="cursor-help"
+          title="Cantidad real de líneas de código ejecutable, sin contar comentarios ni líneas en blanco."
+        >
           <StatCard
-            key={card.key}
-            icon={card.icon}
-            tone={card.tone}
-            label={card.label}
-            value={formatMetric(card, metrics)}
-            detail={card.hint}
+            icon="code"
+            tone="brand"
+            label="Líneas efectivas"
+            value={formatMetric({ key: 'ncloc' }, metrics)}
+            detail="Código sin comentarios ni espacios"
           />
-        ))}
-      </div>
+        </div>
+        <div
+          className="cursor-help"
+          title="Mide qué tan difícil es seguir la lógica del código (condicionales anidados, bucles y saltos). En SonarQube se llama complejidad cognitiva."
+        >
+          <StatCard
+            icon="brain"
+            tone="brand"
+            label="Dificultad de lectura"
+            value={formatMetric({ key: 'cognitive_complexity' }, metrics)}
+            detail="Qué tan complejo es entender la lógica"
+          />
+        </div>
+        <div
+          className="cursor-help"
+          title="Tiempo estimado que tomaría corregir todas las prácticas mejorables detectadas. En SonarQube se conoce como deuda técnica."
+        >
+          <StatCard
+            icon="clock"
+            tone="amber"
+            label="Tiempo de corrección"
+            value={formatDebt(metrics.sqale_index)}
+            detail="Esfuerzo estimado para pulir el código"
+          />
+        </div>
+        <div
+          className="cursor-help"
+          title="Porcentaje de bloques de código repetidos que podrían unificarse en un solo método o clase."
+        >
+          <StatCard
+            icon="layers"
+            tone="accent"
+            label="Código duplicado"
+            value={formatMetric({ key: 'duplicated_lines_density', unit: '%', decimals: 1 }, metrics)}
+            detail="Porcentaje de líneas repetidas"
+          />
+        </div>
+      </section>
 
-      <SonarCharts metrics={metrics} counts={counts} />
+      <Disclosure
+        title="Resumen visual de hallazgos"
+        subtitle="Tipos de problemas detectados (izquierda) y nivel de urgencia (derecha)"
+        icon="chart"
+        badge={`${issues.length} abierto(s)`}
+        defaultOpen
+      >
+        <SonarCharts metrics={metrics} counts={counts} />
+      </Disclosure>
 
-      <GhBox
-        title="Hallazgos abiertos de SonarCloud"
+      <Disclosure
+        title="Detalle por archivo y línea"
         subtitle="Filtra por severidad o busca por archivo, regla o descripción"
-        actions={
-          <span className="rounded-full bg-[#F0F9FF] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#2952FF]">
-            {issues.length} hallazgo(s)
-          </span>
-        }
+        icon="file"
+        badge={`${issues.length} incidencia(s)`}
         bodyClassName="p-0"
-        footer={
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#52525B]">
-            <span>
-              {filteredIssues.length} de {issues.length} visibles
-            </span>
-            <span className="font-mono">Líneas efectivas: {formatMetric({ key: 'ncloc' }, metrics)}</span>
-            <span className="font-mono">Deuda técnica: {formatDebt(metrics.sqale_index)}</span>
-            <span className="font-mono">
-              Puntos sensibles: {formatMetric({ key: 'security_hotspots' }, metrics)}
-            </span>
-          </p>
-        }
       >
         <div className="flex flex-col gap-3 border-b border-[rgba(10,10,10,0.07)] bg-[#F0F9FF]/60 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar hallazgos por severidad">
@@ -227,7 +256,13 @@ export default function SonarQualityPanel({ sonar }) {
             </p>
           ) : null}
         </div>
-      </GhBox>
+        <div className="border-t border-[rgba(10,10,10,0.07)] bg-[#FAFAFA] px-4 py-2.5">
+          <p className="text-[11px] text-[#52525B]">
+            Mostrando <strong className="text-[#0A0A0A]">{filteredIssues.length}</strong> de {issues.length}{' '}
+            incidencia(s) abierta(s)
+          </p>
+        </div>
+      </Disclosure>
     </div>
   )
 }

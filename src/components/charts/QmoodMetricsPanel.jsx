@@ -23,7 +23,7 @@ export default function QmoodMetricsPanel({ l3 = {}, normalized = {}, title = 'I
                   </span>
                 </div>
                 <span className="shrink-0 rounded-full bg-[#F0F9FF] px-2 py-0.5 font-mono text-xs font-bold text-[#2952FF] tabular-nums">
-                  {metric.format === 'ratio' ? value.toFixed(2) : Math.round(value)}
+                  {Number(value ?? 0).toFixed(2)}
                 </span>
               </div>
               <p className="mt-1 text-[11px] leading-4 text-[#52525B]">{metric.description}</p>

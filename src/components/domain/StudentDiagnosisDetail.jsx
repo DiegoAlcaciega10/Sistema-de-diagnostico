@@ -206,6 +206,9 @@ export default function StudentDiagnosisDetail({ student, group, diagnosis, read
      ) : null}
 
      <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
+      <GhBox title="Perfil de calidad" subtitle="Seis dimensiones clave del diseño" bodyClassName="p-3">
+       <QmoodRadarChart l1={qmood.l1} title={`Perfil de calidad de ${student.name}`} compact />
+      </GhBox>
       <GhBox
        title="Pilares de la POO"
        subtitle="Puntaje sobre 10 y nivel estimado"
@@ -232,9 +235,6 @@ export default function StudentDiagnosisDetail({ student, group, diagnosis, read
          </div>
         ))}
        </dl>
-      </GhBox>
-      <GhBox title="Perfil de calidad" subtitle="Seis dimensiones clave del diseño" bodyClassName="p-3">
-       <QmoodRadarChart l1={qmood.l1} title={`Perfil de calidad de ${student.name}`} compact />
       </GhBox>
      </div>
 
