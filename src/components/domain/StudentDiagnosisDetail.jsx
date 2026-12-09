@@ -263,20 +263,19 @@ export default function StudentDiagnosisDetail({ student, group, diagnosis, read
 
    {activeTab === 'structure' ? (
     <section id="panel-structure" role="tabpanel" aria-labelledby="tab-structure" className="panel-enter space-y-4">
-     <Disclosure
-      title="Indicadores de diseño del proyecto"
-      subtitle="11 medidas sobre cómo están organizadas las clases, métodos y relaciones"
-      icon="sliders"
-      badge="11"
-      defaultOpen
-     >
-      <QmoodMetricsPanel l3={qmood.l3} normalized={qmood.l2} />
-     </Disclosure>
      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
       {pillars.map((pillar) => (
        <PillarCard key={pillar.id} pillar={pillar} compact />
       ))}
      </div>
+     <Disclosure
+      title="Indicadores de diseño del proyecto"
+      subtitle="11 medidas sobre cómo están organizadas las clases, métodos y relaciones"
+      icon="sliders"
+      badge="11"
+     >
+      <QmoodMetricsPanel l3={qmood.l3} normalized={qmood.l2} />
+     </Disclosure>
      {classes.length > 0 ? (
       <Disclosure
        title="Detalle por clase o interfaz"

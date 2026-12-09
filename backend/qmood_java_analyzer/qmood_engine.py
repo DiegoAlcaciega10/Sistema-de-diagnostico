@@ -48,8 +48,8 @@ L12_MATRIX = pd.DataFrame(
         "dsc": [0.50, 0.00, -0.33, 0.22, 0.00, 0.00],
         "dam": [0.00, 0.25, 0.33, 0.00, 0.00, 0.20],
         "dcc": [-0.25, -0.25, -0.33, 0.00, -0.50, 0.00],
-        "cam": [0.25, 0.00, 0.33, 0.00, 0.00, 0.00],
-        "moa": [0.00, 0.50, 0.00, 0.12, 0.00, 0.20],
+        "cam": [0.25, 0.00, 0.33, 0.12, 0.00, 0.00],
+        "moa": [0.00, 0.50, 0.00, 0.00, 0.00, 0.20],
         "mfa": [0.00, 0.00, 0.00, 0.00, 0.50, 0.20],
         "nop": [0.00, 0.50, -0.33, 0.22, 0.50, 0.20],
         "cis": [0.50, 0.00, 0.00, 0.22, 0.00, 0.00],
@@ -161,10 +161,12 @@ class QmoodEngine:
 
         df = pd.DataFrame([c.metrics.model_dump() for c in classes])
         means = df.mean(numeric_only=True)
+        sums = df.sum(numeric_only=True)
 
         noh = self._compute_noh(symbol_table)
         ana = self._compute_ana(symbol_table, dsc)
 
+        # SQMetrics (p. 19, Tabla 8): NOP, CIS y NOM se agregan por suma; el resto por promedio.
         return ProjectL3(
             dsc=dsc,
             dam=round(float(means["dam"]), 4),
@@ -172,9 +174,9 @@ class QmoodEngine:
             cam=round(float(means["cam"]), 4),
             moa=round(float(means["moa"]), 4),
             mfa=round(float(means["mfa"]), 4),
-            nop=round(float(means["nop"]), 4),
-            cis=round(float(means["cis"]), 4),
-            nom=round(float(means["nom"]), 4),
+            nop=round(float(sums["nop"]), 4),
+            cis=round(float(sums["cis"]), 4),
+            nom=round(float(sums["nom"]), 4),
             noh=noh,
             ana=ana,
         )
@@ -210,14 +212,18 @@ class QmoodEngine:
         )
 
     def _compute_ana(self, symbol_table: dict[str, SymbolEntry], dsc: int) -> float:
-        """Promedio de ancestros por ruta hacia la raíz dividido entre DSC."""
+        """Promedio de ancestros (DIT) dividido entre DSC (SQMetrics p. 10, 13 y Tabla 3).
+
+        En Java toda clase hereda implícitamente de ``java.lang.Object`` (DIT base = 1);
+        las interfaces sin superinterfaces en el proyecto tienen base 0.
+        """
         if dsc == 0:
             return 0.0
 
         def avg_ancestors_for(node: str, visiting: set[str]) -> float:
             parents = [p for p in self._parents_in_project(node, symbol_table) if p not in visiting]
             if not parents:
-                return 0.0
+                return 0.0 if symbol_table[node].kind == "interface" else 1.0
             path_lengths = [1.0 + avg_ancestors_for(p, visiting | {node}) for p in parents]
             return float(np.mean(path_lengths))
 

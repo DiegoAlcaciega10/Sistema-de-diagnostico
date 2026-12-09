@@ -328,13 +328,14 @@ class JavaParser:
         nom = len(own_methods)
         cis = sum(1 for m in own_methods if m.visibility == "public")
 
-        # DAM: (private + protected) / total_atributos (ignorando constantes static+final)
+        # DAM (SQMetrics p. 13 y 19): (private + protected) / total_atributos;
+        # si la clase no tiene atributos, devuelve 1.0 (valor más alto, evitando 0/0).
         non_const_fields = [f for f in fields if not (f.is_static and f.is_final)]
         if non_const_fields:
             encapsulated = sum(1 for f in non_const_fields if f.visibility in {"private", "protected"})
             dam = round(encapsulated / len(non_const_fields), 4)
         else:
-            dam = 0.0
+            dam = 1.0
 
         # DCC: entidades distintas referenciadas en herencia, campos, parametros o retornos.
         coupled: set[str] = set()
@@ -351,7 +352,7 @@ class JavaParser:
                     coupled.add(t)
         dcc = len(coupled)
 
-        # CAM (Ecuación 7 SQMetrics): sum(M_i) / (n * T) sobre los NOM métodos propios
+        # CAM (Ecuación 7 SQMetrics, p. 14): sum(M_i) / (n * (T + 1)) sobre los NOM métodos propios
         all_param_types: set[str] = set()
         sum_mi = 0
         for m in own_methods:
@@ -359,7 +360,7 @@ class JavaParser:
             sum_mi += len(distinct_params)
             all_param_types.update(distinct_params)
         total_t = len(all_param_types)
-        cam = round(sum_mi / (nom * total_t), 4) if (nom * total_t) > 0 else 0.0
+        cam = round(sum_mi / (nom * (total_t + 1)), 4) if nom > 0 else 0.0
 
         # MOA: atributos de instancia cuyo tipo (o interno genérico) ∈ project_classes (excluyendo propia)
         moa = 0
@@ -382,12 +383,12 @@ class JavaParser:
         mfa_denom = nom + inherited_accessible
         mfa = round(inherited_accessible / mfa_denom, 4) if mfa_denom > 0 else 0.0
 
-        # NOP: métodos en interface, abstract, o cuya firma coincida con superclase/interfaz
-        parent_signatures = self._collect_ancestor_signatures(class_name, symbol_table)
+        # NOP (SQMetrics, p. 14): métodos abstract/interface o sobrescritos por algún descendiente
+        descendant_signatures = self._collect_descendant_signatures(class_name, symbol_table)
         nop = 0
         for m in own_methods:
             sig = (m.name, tuple(normalize_type_signature(pt) for pt in m.param_types))
-            if is_interface or m.is_abstract or sig in parent_signatures:
+            if is_interface or m.is_abstract or sig in descendant_signatures:
                 nop += 1
 
         # Banderas de puntos ciegos: clase anémica e instanceof
@@ -658,6 +659,34 @@ class JavaParser:
             pending.extend(parent.super_interfaces)
 
         return inherited_count
+
+    def _collect_descendant_signatures(
+        self,
+        class_name: str,
+        symbol_table: dict[str, SymbolEntry],
+    ) -> set[tuple[str, tuple[str, ...]]]:
+        """Recolecta todas las firmas declaradas en subclases/implementadores de ``class_name``."""
+        children_map: dict[str, list[str]] = {name: [] for name in symbol_table}
+        for name, sym in symbol_table.items():
+            if sym.superclass and sym.superclass in children_map:
+                children_map[sym.superclass].append(name)
+            for iface in sym.super_interfaces:
+                if iface in children_map and name not in children_map[iface]:
+                    children_map[iface].append(name)
+
+        signatures: set[tuple[str, tuple[str, ...]]] = set()
+        queue = list(children_map.get(class_name, []))
+        visited: set[str] = {class_name}
+        while queue:
+            desc_name = queue.pop(0)
+            if desc_name in visited or desc_name not in symbol_table:
+                continue
+            visited.add(desc_name)
+            desc = symbol_table[desc_name]
+            for m_name, m_params, _, _ in desc.methods:
+                signatures.add((m_name, m_params))
+            queue.extend(children_map.get(desc_name, []))
+        return signatures
 
     def _collect_ancestor_signatures(
         self,

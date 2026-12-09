@@ -124,7 +124,7 @@ export const QMOOD_L1 = [
   id: 'funcionalidad',
   label: 'Funcionalidad',
   color: '#A9C1D6',
-  equation: '0.12·MOA + 0.22·NOP + 0.22·CIS + 0.22·DSC + 0.22·NOH',
+  equation: '0.12·CAM + 0.22·NOP + 0.22·CIS + 0.22·DSC + 0.22·NOH',
  },
  {
   id: 'extensibilidad',
@@ -176,7 +176,7 @@ export function calculateQmood(l3) {
     0.33 * value('dsc'),
   ),
   funcionalidad: round(
-   0.12 * value('moa') + 0.22 * value('nop') + 0.22 * value('cis') + 0.22 * value('dsc') + 0.22 * value('noh'),
+   0.12 * value('cam') + 0.22 * value('nop') + 0.22 * value('cis') + 0.22 * value('dsc') + 0.22 * value('noh'),
   ),
   extensibilidad: round(0.5 * value('ana') - 0.5 * value('dcc') + 0.5 * value('mfa') + 0.5 * value('nop')),
   efectividad: round(0.2 * value('ana') + 0.2 * value('dam') + 0.2 * value('moa') + 0.2 * value('mfa') + 0.2 * value('nop')),

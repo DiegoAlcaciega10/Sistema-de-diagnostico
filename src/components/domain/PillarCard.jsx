@@ -38,10 +38,12 @@ export default function PillarCard({ pillar, compact = false }) {
             {metrics.map((metric) => (
               <div
                 key={metric.id}
-                className="rounded-xl border border-sky-200/70 bg-[#F0F9FF] px-2.5 py-2"
-                title={metric.label}
+                className="cursor-help rounded-xl border border-sky-200/70 bg-[#F0F9FF] px-2.5 py-2"
+                title={metric.name ?? metric.label}
               >
-                <dt className="truncate text-[10px] font-semibold text-[#52525B]">{metric.name ?? metric.label}</dt>
+                <dt className="truncate font-mono text-[10px] font-bold tracking-wide text-[#52525B]">
+                  {metric.label}
+                </dt>
                 <dd className="tabular-nums mt-0.5 font-mono text-xs font-bold text-[#0A0A0A]">{metric.value}</dd>
               </div>
             ))}

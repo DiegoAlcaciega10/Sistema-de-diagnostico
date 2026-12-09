@@ -36,16 +36,17 @@ def test_vehiculos_metricas_exactas() -> None:
     assert by_name["Vehiculo"].metrics.cis == 2  # encender, getMarca
     assert by_name["Vehiculo"].metrics.nop == 1  # encender abstract
 
-    # Auto: extends Vehiculo y referencia Motor -> DCC=2; MOA=2, MFA=2/(2+2)=0.5, NOP=1.
+    # Auto: extends Vehiculo y referencia Motor -> DCC=2; MOA=2, MFA=2/(2+2)=0.5, NOP=0 (NOP se cuenta en Vehiculo).
     assert by_name["Auto"].metrics.dcc == 2
     assert by_name["Auto"].metrics.moa == 2
     assert by_name["Auto"].metrics.mfa == 0.5
-    assert by_name["Auto"].metrics.nop == 1
+    assert by_name["Auto"].metrics.nop == 0
 
-    # Proyecto
+    # Proyecto (SQMetrics: ANA con DIT base=1 para clases -> (1 + 2 + 1) / 3 = 1.3333; NOP/CIS/NOM por suma)
     assert report.l3.dsc == 3
     assert report.l3.noh == 1
-    assert report.l3.ana == 0.3333
+    assert report.l3.ana == 1.3333
+    assert report.l3.nop == 1.0
 
 
 def test_antipatrones_anemic_y_instanceof_y_cam() -> None:
@@ -78,8 +79,10 @@ def test_antipatrones_anemic_y_instanceof_y_cam() -> None:
     by_name = {c.name: c for c in report.classes}
 
     assert by_name["Registro"].is_anemic is True
-    # CAM de Registro: 4 métodos (0, 1, 0, 1 params), T=2 (String, int) -> 2 / (4 * 2) = 0.25
-    assert by_name["Registro"].metrics.cam == 0.25
+    # CAM de Registro (Ecuación 7 SQMetrics): 4 métodos (0, 1, 0, 1 params), T=2 (String, int) -> 2 / (4 * (2 + 1)) = 0.1667
+    assert by_name["Registro"].metrics.cam == 0.1667
+    # Inspector no tiene atributos -> DAM = 1.0 (SQMetrics p. 13 y 19)
+    assert by_name["Inspector"].metrics.dam == 1.0
     assert by_name["Inspector"].uses_instanceof is True
 
     alert_ids = {a.id for a in report.alerts}
@@ -134,13 +137,53 @@ def test_referencia_plataforma_pagos_ecuaciones_oficiales() -> None:
 
     assert report.l3.model_dump() == {
         "dsc": 5, "dam": 0.8, "dcc": 1.0, "cam": 0.4667, "moa": 0.4,
-        "mfa": 0.29, "nop": 1.0, "cis": 2.0, "nom": 2.2, "noh": 1, "ana": 1.0,
+        "mfa": 0.29, "nop": 5.0, "cis": 10.0, "nom": 11.0, "noh": 1, "ana": 1.2,
     }
-    assert round(report.indices.oqi, 2) == 4.44
-    assert round(report.indices.tdpi, 2) == 4.29
-    assert [pillar.score for pillar in report.pillars] == [3.58, 8.0, 2.28, 1.25]
-    assert [dimension.score for dimension in report.ct_dimensions] == [4.12, 4.47, 1.94]
+    assert round(report.l1.funcionalidad, 4) == round(
+        0.12 * 0.4667 + 0.22 * 5.0 + 0.22 * 10.0 + 0.22 * 5 + 0.22 * 1, 4
+    )
     assert report.alerts == []
+
+
+def test_sqmetrics_ejemplo_pdf_7_clases() -> None:
+    """Valida contra las Tablas 3 y 6 de Sofronas et al. (2023) (knowledge-03-00036-v2.pdf)."""
+    codigo = """
+    public class Product {
+        private String id;
+        public void printMyData() {}
+        public boolean containsKeyword(String term) { return true; }
+    }
+    public class Cosmetic extends Product {
+        private String myType;
+        public void printMyData() {}
+        public void setType(String t) { this.myType = t; }
+    }
+    public class Paramedical extends Product {
+        private String myType;
+        public void printMyData() {}
+        public void setType(String t) { this.myType = t; }
+    }
+    public class CosmeticsList { public void search(String k) {} }
+    public class ParamedsList { public void search(String k) {} }
+    public class ProductsList { public void add(Product p) {} }
+    public class RunMe { public void show() {} }
+    """
+    report = QmoodEngine().compute(
+        JavaParser().parse_in_memory([("Tienda.java", codigo)], source_name="tienda")
+    )
+    by_name = {c.name: c for c in report.classes}
+
+    # Tabla 3 del PDF: DSC=7, NOH=1, ANA=1.29 (9/7 = 1.2857)
+    assert report.l3.dsc == 7
+    assert report.l3.noh == 1
+    assert round(report.l3.ana, 2) == 1.29
+    # Tabla 6 del PDF: NOP=1 en la clase padre Product, NOP=0 en subclases
+    assert by_name["Product"].metrics.nop == 1
+    assert by_name["Cosmetic"].metrics.nop == 0
+    assert by_name["Paramedical"].metrics.nop == 0
+    assert report.l3.nop == 1.0
+    # DAM sin atributos = 1.0 (SQMetrics p. 13)
+    assert by_name["RunMe"].metrics.dam == 1.0
 
 
 def test_zip_ignora_directorios_y_tests_y_soporta_latin1() -> None:

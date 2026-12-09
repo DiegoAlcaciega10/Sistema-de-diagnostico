@@ -14,9 +14,14 @@ export default function QmoodMetricsPanel({ l3 = {}, normalized = {}, title = 'I
               className="rounded-xl border border-slate-200 bg-white px-3.5 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-xs font-semibold text-[#0A0A0A]" title={metric.label}>
-                  {metric.name}
-                </span>
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wide text-[#0A0A0A]">
+                    {metric.label}
+                  </span>
+                  <span className="truncate text-xs font-semibold text-[#0A0A0A]" title={`${metric.label} · ${metric.name}`}>
+                    {metric.name}
+                  </span>
+                </div>
                 <span className="shrink-0 rounded-full bg-[#F0F9FF] px-2 py-0.5 font-mono text-xs font-bold text-[#2952FF] tabular-nums">
                   {metric.format === 'ratio' ? value.toFixed(2) : Math.round(value)}
                 </span>
