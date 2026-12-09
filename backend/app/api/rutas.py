@@ -18,13 +18,15 @@ from app.api.esquemas import (
     Grupo,
     InicioSesion,
     NuevoGrupo,
+    NuevaVersionPrompt,
     NuevoUsuario,
+    PromptIA,
     Salud,
     Sesion,
     Usuario,
 )
 from app.db import Fila
-from app.servicios import analisis, autenticacion, grupos, usuarios
+from app.servicios import analisis, autenticacion, grupos, prompts_ia, usuarios
 from app.servicios.errores import ErrorServicio
 from app.servicios.salud_monitor import monitor_salud
 
@@ -257,6 +259,7 @@ def archivos_de_entrega(entrega_id: int, usuario: UsuarioActualDep, conexion: Co
 @router.post("/analizar", tags=["análisis"])
 def analizar_sin_guardar(
     _: UsuarioActualDep,
+    conexion: ConexionDep,
     config: ConfigDep,
     archivo: Annotated[UploadFile, File(description="Archivo .java o proyecto .zip")],
     include_sonar: Annotated[bool, Query(description="Complementa el análisis con SonarQube Cloud")] = False,
@@ -264,4 +267,30 @@ def analizar_sin_guardar(
     """Devuelve el reporte QMOOD de un archivo sin guardarlo (vista previa). Requiere sesión."""
     nombre, contenido = _leer_carga(archivo)
     gemini = config.gemini if config.gemini.api_key else None
-    return analisis.analizar(nombre, contenido, config.sonar if include_sonar else None, gemini).reporte
+    prompts = prompts_ia.prompts_para_analisis(conexion) if gemini is not None else None
+    return analisis.analizar(nombre, contenido, config.sonar if include_sonar else None, gemini, prompts).reporte
+
+
+@router.get("/prompts-ia", response_model=list[PromptIA], tags=["prompts de IA"])
+def listar_prompts_ia(_: AdministradorDep, conexion: ConexionDep) -> list[dict[str, Any]]:
+    """Prompts de Gemini con su versión activa y su historial (solo administrador)."""
+    return prompts_ia.listar(conexion)
+
+
+@router.post(
+    "/prompts-ia/{clave}/versiones",
+    response_model=PromptIA,
+    status_code=status.HTTP_201_CREATED,
+    tags=["prompts de IA"],
+)
+def guardar_version_prompt(
+    clave: str, entrada: NuevaVersionPrompt, usuario: AdministradorDep, conexion: ConexionDep
+) -> dict[str, Any]:
+    """Guarda nuevas instrucciones como versión activa; se usan desde el siguiente análisis."""
+    return prompts_ia.guardar_version(conexion, usuario, clave, entrada.instrucciones, entrada.nota)
+
+
+@router.post("/prompts-ia/{clave}/versiones/{prompt_id}/activar", response_model=PromptIA, tags=["prompts de IA"])
+def activar_version_prompt(clave: str, prompt_id: int, _: AdministradorDep, conexion: ConexionDep) -> dict[str, Any]:
+    """Vuelve a usar una versión anterior del prompt."""
+    return prompts_ia.activar_version(conexion, clave, prompt_id)

@@ -124,3 +124,28 @@ class ArchivoFuente(BaseModel):
     ruta: str
     contenido: str
     lineas: int
+
+
+class NuevaVersionPrompt(_Entrada):
+    instrucciones: str = Field(min_length=20, max_length=8000)
+    nota: Optional[str] = Field(default=None, max_length=300)
+
+
+class VersionPrompt(BaseModel):
+    id: int
+    version: int
+    instrucciones: str
+    nota: Optional[str]
+    activo: bool
+    creado_en: datetime
+    creado_por: Optional[str]
+
+
+class PromptIA(BaseModel):
+    clave: str
+    nombre: str
+    descripcion: str
+    formato_respuesta: str
+    encabezado_datos: str
+    activa: Optional[VersionPrompt]
+    versiones: list[VersionPrompt]

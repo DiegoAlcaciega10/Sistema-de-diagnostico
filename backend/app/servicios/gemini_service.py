@@ -1,12 +1,13 @@
 """Generación de sugerencias pedagógicas (4 pilares POO + Pensamiento Computacional) con Gemini.
 
-Utiliza dos prompts separados:
-1. ``PROMPT_PILARES_POO``: recibe las métricas evaluadas, alertas y clases para redactar
-   sugerencias prácticas sobre Abstracción, Encapsulación, Herencia y Polimorfismo.
-2. ``PROMPT_PENSAMIENTO_COMPUTACIONAL``: recibe ÚNICAMENTE los niveles cualitativos de POO
-   y contexto cualitativo (sin ningún valor numérico de métricas), según el requerimiento
-   pedagógico del sistema.
+Utiliza dos prompts separados, cada uno con instrucciones editables por el administrador
+(tabla ``prompt_ia``) y un formato de respuesta JSON fijo en el código:
+1. Pilares de la POO: recibe las métricas evaluadas, alertas y clases para redactar sugerencias
+   prácticas sobre Abstracción, Encapsulación, Herencia y Polimorfismo.
+2. Pensamiento computacional: recibe ÚNICAMENTE los niveles cualitativos de POO y contexto
+   cualitativo (sin ningún valor numérico de métricas).
 
+El texto exacto enviado y la respuesta se devuelven en ``registro`` para guardarlos en PostgreSQL.
 Ningún fallo de Gemini interrumpe el análisis principal: devuelve ``status = "unavailable"``
 con el motivo y el frontend mantiene el respaldo local.
 """
@@ -16,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 import time
+from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
@@ -27,9 +29,14 @@ GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{mode
 VERSION_PROMPT = "gemini-diagnostico-v1"
 NIVELES_VALIDOS = {"Deficiente", "En desarrollo", "Satisfactorio"}
 
-PROMPT_PILARES_POO = """Eres un docente universitario de Programación Orientada a Objetos en Java.
+# Cada prompt tiene dos partes:
+# - Instrucciones: las edita el administrador desde el panel (tabla prompt_ia). Estas constantes son la
+#   versión inicial que se guarda la primera vez.
+# - Formato de respuesta: fijo en el código, porque el backend necesita leer ese JSON exacto. Así un
+#   cambio de redacción del administrador no rompe el análisis.
+INSTRUCCIONES_PILARES_POO = """Eres un docente universitario de Programación Orientada a Objetos en Java.
 Analiza los resultados estructurales de una entrega estudiantil y redacta exactamente 4 sugerencias
-formativas claras, breves y accionables en español — una por cada pilar de la POO:
+formativas claras, breves y accionables en español, una por cada pilar de la POO:
 - Abstracción
 - Encapsulación
 - Herencia
@@ -37,8 +44,10 @@ formativas claras, breves y accionables en español — una por cada pilar de la
 
 Reglas:
 - Habla en español claro y cercano para un estudiante o docente; evita jerga críptica como "L1", "L3", "TDPI" o "OQI".
-- Cada sugerencia debe mencionar qué mejorar concretamente en las clases entregadas.
-- Devuelve EXCLUSIVAMENTE un objeto JSON válido con esta estructura exacta:
+- Cada sugerencia debe mencionar qué mejorar concretamente en las clases entregadas."""
+
+FORMATO_PILARES_POO = """Formato de respuesta:
+Devuelve EXCLUSIVAMENTE un objeto JSON válido con esta estructura exacta:
 {
   "suggestions": [
     {
@@ -49,24 +58,25 @@ Reglas:
       "evidence_ref": "Clases o aspectos observados en el proyecto"
     }
   ]
-}
+}"""
 
-Datos de la entrega evaluada:
-"""
-
-PROMPT_PENSAMIENTO_COMPUTACIONAL = """Eres un especialista en didáctica de la programación y Pensamiento Computacional.
+INSTRUCCIONES_PENSAMIENTO_COMPUTACIONAL = """Eres un especialista en didáctica de la programación y Pensamiento Computacional.
 Con base EXCLUSIVAMENTE en los niveles cualitativos alcanzados en los 4 pilares de la POO y la
 organización general observada (sin usar ni inventar valores numéricos de métricas), estima de forma
-interpretativa y formativa las 3 dimensiones de Pensamiento Computacional:
-1. id: "decomposition", name: "Descomposición"
-2. id: "ct_abstraction", name: "Abstracción PC"
-3. id: "generalization", name: "Reformulación / Generalización"
+interpretativa y formativa las 3 dimensiones de Pensamiento Computacional: Descomposición,
+Abstracción PC y Reformulación / Generalización.
 
 Reglas:
 - NO menciones números ni valores de métricas técnicas.
-- Usa un tono orientativo y comprensible en español.
-- El campo "level" debe ser exactamente uno de: "Deficiente", "En desarrollo" o "Satisfactorio".
-- Devuelve EXCLUSIVAMENTE un objeto JSON válido con esta estructura exacta:
+- Usa un tono orientativo y comprensible en español."""
+
+FORMATO_PENSAMIENTO_COMPUTACIONAL = """Formato de respuesta:
+Usa exactamente estas 3 dimensiones:
+1. id: "decomposition", name: "Descomposición"
+2. id: "ct_abstraction", name: "Abstracción PC"
+3. id: "generalization", name: "Reformulación / Generalización"
+El campo "level" debe ser exactamente uno de: "Deficiente", "En desarrollo" o "Satisfactorio".
+Devuelve EXCLUSIVAMENTE un objeto JSON válido con esta estructura exacta:
 {
   "ct_dimensions": [
     {
@@ -77,10 +87,49 @@ Reglas:
       "reference": "Recomendación breve de mejora."
     }
   ]
+}"""
+
+ENCABEZADO_DATOS_PILARES = "Datos de la entrega evaluada:"
+ENCABEZADO_DATOS_PC = "Contexto cualitativo de la entrega (sin métricas numéricas):"
+
+DIMENSIONES_PC = {
+    "decomposition": "Descomposición",
+    "ct_abstraction": "Abstracción PC",
+    "generalization": "Reformulación / Generalización",
 }
 
-Contexto cualitativo de la entrega (sin métricas numéricas):
-"""
+
+@dataclass(frozen=True)
+class PromptIA:
+    """Instrucciones de un prompt; ``id`` y ``version`` vienen de la tabla prompt_ia (None = predeterminado)."""
+
+    instrucciones: str
+    id: int | None = None
+    version: int | None = None
+
+
+@dataclass(frozen=True)
+class PromptsIA:
+    pilares: PromptIA = field(default_factory=lambda: PromptIA(INSTRUCCIONES_PILARES_POO))
+    pensamiento: PromptIA = field(default_factory=lambda: PromptIA(INSTRUCCIONES_PENSAMIENTO_COMPUTACIONAL))
+
+    def version_texto(self) -> str:
+        return f"{VERSION_PROMPT} · pilares v{self.pilares.version or 0} · pc v{self.pensamiento.version or 0}"
+
+
+def componer_prompt(instrucciones: str, formato: str, encabezado_datos: str, datos: dict[str, Any]) -> str:
+    """Texto exacto que se envía a Gemini: instrucciones + formato fijo + datos de la entrega."""
+    return (
+        f"{instrucciones.strip()}\n\n{formato}\n\n{encabezado_datos}\n"
+        + json.dumps(datos, ensure_ascii=False, indent=2)
+    )
+
+
+# Se conservan por compatibilidad: prompt completo predeterminado (sin datos).
+PROMPT_PILARES_POO = f"{INSTRUCCIONES_PILARES_POO}\n\n{FORMATO_PILARES_POO}\n\n{ENCABEZADO_DATOS_PILARES}\n"
+PROMPT_PENSAMIENTO_COMPUTACIONAL = (
+    f"{INSTRUCCIONES_PENSAMIENTO_COMPUTACIONAL}\n\n{FORMATO_PENSAMIENTO_COMPUTACIONAL}\n\n{ENCABEZADO_DATOS_PC}\n"
+)
 
 
 def _construir_payload_pilares(reporte: dict[str, Any]) -> dict[str, Any]:
@@ -243,88 +292,122 @@ def _normalizar_sugerencias(raw: Any) -> list[dict[str, str]]:
     return salida
 
 
-def _normalizar_ct(raw: Any, existentes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _normalizar_ct(raw: Any) -> list[dict[str, Any]]:
+    """Deja solo las 3 dimensiones válidas, una vez cada una. La IA no calcula puntaje (``score`` = None).
+
+    Si Gemini devuelve otro ``id``, se reconoce por el nombre o, en último caso, por la posición.
+    """
     if not isinstance(raw, list):
         return []
-    puntajes_previos = {str(d.get("id")): d.get("score", 5.0) for d in existentes if isinstance(d, dict)}
-    orden_ids = ("decomposition", "ct_abstraction", "generalization")
-    salida: list[dict[str, Any]] = []
+    por_nombre = {nombre.lower(): dim_id for dim_id, nombre in DIMENSIONES_PC.items()}
+    orden_ids = tuple(DIMENSIONES_PC)
+    salida: dict[str, dict[str, Any]] = {}
     for idx, item in enumerate(raw):
         if not isinstance(item, dict):
             continue
-        dim_id = str(item.get("id") or (orden_ids[idx] if idx < len(orden_ids) else f"ct-{idx}"))
+        dim_id = str(item.get("id") or "").strip()
+        if dim_id not in DIMENSIONES_PC:
+            dim_id = por_nombre.get(str(item.get("name") or "").strip().lower(), "")
+        if not dim_id and idx < len(orden_ids):
+            dim_id = orden_ids[idx]
+        if not dim_id or dim_id in salida:
+            continue
         nivel = str(item.get("level") or "En desarrollo").strip()
         if nivel not in NIVELES_VALIDOS:
             nivel = "En desarrollo"
-        salida.append(
-            {
-                "id": dim_id,
-                "name": str(item.get("name") or dim_id),
-                "score": float(puntajes_previos.get(dim_id, 5.0)),
-                "level": nivel,
-                "evidence": str(item.get("evidence") or "").strip(),
-                "reference": str(item.get("reference") or "").strip(),
-            }
-        )
-    return salida
+        salida[dim_id] = {
+            "id": dim_id,
+            "name": DIMENSIONES_PC[dim_id],
+            "score": None,
+            "level": nivel,
+            "evidence": str(item.get("evidence") or "").strip(),
+            "reference": str(item.get("reference") or "").strip(),
+        }
+    return [salida[dim_id] for dim_id in orden_ids if dim_id in salida]
 
 
 async def generar_feedback_ia_async(
     reporte: dict[str, Any],
     config: ConfiguracionGemini,
+    prompts: PromptsIA | None = None,
 ) -> dict[str, Any]:
-    """Ejecuta ambos prompts en paralelo con Gemini y devuelve el bloque ``ai_feedback``."""
+    """Ejecuta ambos prompts en paralelo con Gemini y devuelve el bloque ``ai_feedback``.
+
+    La clave ``registro`` trae lo que se guarda en retroalimentacion_ia (textos exactos enviados,
+    respuestas, ids de prompt y duración); ``analisis.analizar`` la separa antes de armar el reporte.
+    """
+    prompts = prompts or PromptsIA()
+    texto_pilares = componer_prompt(
+        prompts.pilares.instrucciones, FORMATO_PILARES_POO, ENCABEZADO_DATOS_PILARES, _construir_payload_pilares(reporte)
+    )
+    texto_pc = componer_prompt(
+        prompts.pensamiento.instrucciones,
+        FORMATO_PENSAMIENTO_COMPUTACIONAL,
+        ENCABEZADO_DATOS_PC,
+        _construir_payload_pc_sin_metricas(reporte),
+    )
+    registro: dict[str, Any] = {
+        "prompt_pilares_id": prompts.pilares.id,
+        "prompt_pc_id": prompts.pensamiento.id,
+        "prompt_pilares_texto": texto_pilares,
+        "prompt_pc_texto": texto_pc,
+        "respuesta_pilares": None,
+        "respuesta_pc": None,
+        "duracion_ms": 0.0,
+    }
+    base = {"model": config.model, "prompt_version": prompts.version_texto()}
+
     if not config.api_key:
         return {
+            **base,
             "status": "unavailable",
-            "model": config.model,
-            "prompt_version": VERSION_PROMPT,
             "error": "Falta GEMINI_API_KEY en backend/.env.",
             "suggestions": [],
             "ct_dimensions": [],
+            "registro": registro,
         }
-
-    prompt_pilares = PROMPT_PILARES_POO + json.dumps(
-        _construir_payload_pilares(reporte), ensure_ascii=False, indent=2
-    )
-    prompt_pc = PROMPT_PENSAMIENTO_COMPUTACIONAL + json.dumps(
-        _construir_payload_pc_sin_metricas(reporte), ensure_ascii=False, indent=2
-    )
 
     inicio = time.perf_counter()
     timeout_intento = min(config.timeout_segundos, TIMEOUT_POR_INTENTO_SEG)
     try:
         async with httpx.AsyncClient(timeout=timeout_intento) as client:
             (res_pilares, modelo_pilares), (res_pc, _modelo_pc) = await asyncio.gather(
-                _llamar_gemini_json(client, config, prompt_pilares),
-                _llamar_gemini_json(client, config, prompt_pc),
+                _llamar_gemini_json(client, config, texto_pilares),
+                _llamar_gemini_json(client, config, texto_pc),
             )
-        sugerencias = _normalizar_sugerencias(res_pilares.get("suggestions"))
-        ct_dims = _normalizar_ct(res_pc.get("ct_dimensions"), reporte.get("ct_dimensions", []))
+        registro["respuesta_pilares"] = res_pilares
+        registro["respuesta_pc"] = res_pc
+        sugerencias = _normalizar_sugerencias(res_pilares.get("suggestions") if isinstance(res_pilares, dict) else None)
+        ct_dims = _normalizar_ct(res_pc.get("ct_dimensions") if isinstance(res_pc, dict) else None)
         duracion_ms = (time.perf_counter() - inicio) * 1000.0
+        registro["duracion_ms"] = round(duracion_ms, 2)
         monitor_salud.registrar_gemini(ok=True, duracion_ms=duracion_ms)
         return {
+            **base,
             "status": "ok",
             "model": modelo_pilares,
-            "prompt_version": VERSION_PROMPT,
             "error": None,
             "suggestions": sugerencias,
             "ct_dimensions": ct_dims,
+            "registro": registro,
         }
     except Exception as exc:  # noqa: BLE001 - nunca interrumpe el diagnóstico principal
         duracion_ms = (time.perf_counter() - inicio) * 1000.0
+        registro["duracion_ms"] = round(duracion_ms, 2)
         monitor_salud.registrar_gemini(ok=False, duracion_ms=duracion_ms)
         mensaje_error = str(exc).strip() or f"Error al consultar Gemini ({type(exc).__name__})."
         return {
+            **base,
             "status": "unavailable",
-            "model": config.model,
-            "prompt_version": VERSION_PROMPT,
             "error": mensaje_error,
             "suggestions": [],
             "ct_dimensions": [],
+            "registro": registro,
         }
 
 
-def generar_feedback_ia(reporte: dict[str, Any], config: ConfiguracionGemini) -> dict[str, Any]:
+def generar_feedback_ia(
+    reporte: dict[str, Any], config: ConfiguracionGemini, prompts: PromptsIA | None = None
+) -> dict[str, Any]:
     """Envoltorio síncrono para rutas síncronas de FastAPI."""
-    return asyncio.run(generar_feedback_ia_async(reporte, config))
+    return asyncio.run(generar_feedback_ia_async(reporte, config, prompts))

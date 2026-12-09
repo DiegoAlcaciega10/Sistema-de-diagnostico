@@ -34,8 +34,17 @@ def guardar_entrega(
     return entrega_id
 
 
-def guardar_analisis(conexion: Conexion, entrega_id: int, version_motor: str, reporte: dict[str, Any]) -> Fila:
-    """Guarda el reporte completo y copia sus valores principales a las tablas de consulta."""
+def guardar_analisis(
+    conexion: Conexion,
+    entrega_id: int,
+    version_motor: str,
+    reporte: dict[str, Any],
+    ia: dict[str, Any] | None = None,
+) -> Fila:
+    """Guarda el reporte completo y copia sus valores principales a las tablas de consulta.
+
+    ``ia`` es la consulta completa a Gemini (con el texto exacto enviado); va a retroalimentacion_ia.
+    """
     indices = reporte["indices"]
     fila = conexion.execute(
         "INSERT INTO analisis (entrega_id, version_motor, total_archivos, total_clases, oqi, tdpi, reporte) "
@@ -90,11 +99,15 @@ def guardar_analisis(conexion: Conexion, entrega_id: int, version_motor: str, re
         )
     for dimension in reporte["ct_dimensions"]:
         conexion.execute(
-            "INSERT INTO dimension_pc (analisis_id, dimension, puntaje, nivel, evidencia) VALUES (%s, %s, %s, %s, %s)",
-            [analisis_id, dimension["id"], dimension["score"], dimension["level"], dimension["evidence"]],
+            "INSERT INTO dimension_pc (analisis_id, dimension, puntaje, nivel, evidencia, origen, recomendacion)"
+            " VALUES (%s, %s, %s, %s, %s, 'motor', %s)",
+            [analisis_id, dimension["id"], dimension["score"], dimension["level"], dimension["evidence"],
+             dimension.get("reference") or ""],
         )
     if reporte.get("sonar"):
         guardar_sonar(conexion, analisis_id, reporte["sonar"])
+    if ia:
+        guardar_ia(conexion, analisis_id, ia)
     return {"id": analisis_id, "creado_en": fila["creado_en"]}
 
 
@@ -120,6 +133,45 @@ def guardar_sonar(conexion: Conexion, analisis_id: int, sonar: dict[str, Any]) -
             [analisis_id, (issue.get("rule") or "")[:120], issue.get("severity"), issue.get("type"),
              issue.get("message") or "", (issue.get("file") or "")[:500],
              linea if isinstance(linea, int) and linea > 0 else None],
+        )
+
+
+def _json_o_nulo(valor: Any) -> str | None:
+    return None if valor is None else json.dumps(valor, ensure_ascii=False)
+
+
+def guardar_ia(conexion: Conexion, analisis_id: int, ia: dict[str, Any]) -> None:
+    """Guarda la consulta a Gemini (migración 005): prompts exactos, respuesta, sugerencias y PC de la IA."""
+    estado = "ok" if ia.get("status") == "ok" else "unavailable"
+    conexion.execute(
+        "INSERT INTO retroalimentacion_ia (analisis_id, estado, modelo, version_prompt, prompt_pilares_id,"
+        " prompt_pc_id, prompt_pilares_texto, prompt_pc_texto, respuesta_pilares, respuesta_pc, error, duracion_ms)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, %s)",
+        [
+            analisis_id, estado, (ia.get("model") or "")[:80] or None, (ia.get("prompt_version") or "")[:80] or None,
+            ia.get("prompt_pilares_id"), ia.get("prompt_pc_id"), ia.get("prompt_pilares_texto"),
+            ia.get("prompt_pc_texto"), _json_o_nulo(ia.get("respuesta_pilares")), _json_o_nulo(ia.get("respuesta_pc")),
+            ia.get("error"), ia.get("duracion_ms"),
+        ],
+    )
+    for orden, sugerencia in enumerate(ia.get("suggestions") or [], start=1):
+        conexion.execute(
+            "INSERT INTO sugerencia_ia (analisis_id, orden, codigo, pilar, titulo, detalle, evidencia)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s)",
+            [
+                analisis_id, orden, str(sugerencia.get("id") or f"ia-sug-{orden}")[:60],
+                str(sugerencia.get("pillar") or "General")[:60], str(sugerencia.get("title"))[:200],
+                str(sugerencia.get("detail")), str(sugerencia.get("evidence_ref") or ""),
+            ],
+        )
+    if estado != "ok":
+        return
+    for dimension in ia.get("ct_dimensions") or []:
+        conexion.execute(
+            "INSERT INTO dimension_pc (analisis_id, dimension, puntaje, nivel, evidencia, origen, recomendacion)"
+            " VALUES (%s, %s, NULL, %s, %s, 'ia', %s) ON CONFLICT DO NOTHING",
+            [analisis_id, dimension["id"], dimension["level"], dimension.get("evidence") or "",
+             dimension.get("reference") or ""],
         )
 
 

@@ -23,7 +23,9 @@ from app.db import Conexion, Fila
 from app.repositorios import analisis as repo_analisis
 from app.repositorios import grupos as repo_grupos
 from app.servicios import grupos as servicio_grupos
+from app.servicios import prompts_ia as servicio_prompts
 from app.servicios.errores import ErrorServicio
+from app.servicios.gemini_service import PromptsIA
 
 # 1.1: puntajes por pilar y correcciones del parser de Diego (02/12/2026) + SonarQube Cloud opcional.
 VERSION_MOTOR = "qmood-java-1.1"
@@ -36,6 +38,8 @@ class Resultado:
     reporte: dict[str, Any]
     tipo: str
     archivos: list[tuple[str, str]]
+    # Consulta a Gemini completa (incluye el texto exacto enviado) para guardarla en retroalimentacion_ia.
+    ia: dict[str, Any] | None = None
 
 
 def tipo_de_archivo(nombre: str) -> str:
@@ -95,8 +99,13 @@ def analizar(
     contenido: bytes,
     sonar: ConfiguracionSonar | None = None,
     gemini: ConfiguracionGemini | None = None,
+    prompts: PromptsIA | None = None,
 ) -> Resultado:
-    """Valida la entrega y ejecuta el parser, QMOOD, Gemini (si hay clave) y SonarCloud opcional."""
+    """Valida la entrega y ejecuta el parser, QMOOD, Gemini (si hay clave) y SonarCloud opcional.
+
+    El pensamiento computacional del motor se conserva en ``ct_dimensions``; el estimado por la IA
+    queda aparte en ``ai_feedback.ct_dimensions`` (se guardan los dos).
+    """
     # Importación diferida: tree-sitter solo se carga cuando hay algo que analizar.
     from qmood_java_analyzer import ArchivoRechazado, JavaParser, QmoodEngine
     from qmood_java_analyzer.java_parser import _decode_bytes
@@ -116,13 +125,14 @@ def analizar(
     archivos = [(ruta, _decode_bytes(datos)) for ruta, datos in crudos]
     bundle = JavaParser().parse_in_memory(archivos, source_name=nombre)
     reporte = QmoodEngine().compute(bundle).model_dump(mode="json")
+    ia: dict[str, Any] | None = None
     if gemini is not None:
         from app.servicios.gemini_service import generar_feedback_ia
 
-        feedback = generar_feedback_ia(reporte, gemini)
+        feedback = generar_feedback_ia(reporte, gemini, prompts)
+        registro = feedback.pop("registro", None) or {}
         reporte["ai_feedback"] = feedback
-        if feedback.get("status") == "ok" and feedback.get("ct_dimensions"):
-            reporte["ct_dimensions"] = feedback["ct_dimensions"]
+        ia = {**feedback, **registro}
     if sonar is not None:
         from app.servicios.salud_monitor import monitor_salud
 
@@ -135,7 +145,7 @@ def analizar(
                 ok=resultado_sonar.get("status") == "ok",
                 duracion_ms=duracion_sonar_ms,
             )
-    return Resultado(reporte=reporte, tipo=tipo, archivos=archivos)
+    return Resultado(reporte=reporte, tipo=tipo, archivos=archivos, ia=ia)
 
 
 def analizar_y_guardar(
@@ -153,7 +163,8 @@ def analizar_y_guardar(
     nombre_estudiante = " ".join(nombre_estudiante.split())
     if not nombre_estudiante:
         raise ErrorServicio(422, "Indique el nombre del estudiante.")
-    resultado = analizar(nombre_archivo, contenido, sonar, gemini)  # fuera de la transacción: puede tardar
+    prompts = servicio_prompts.prompts_para_analisis(conexion) if gemini is not None else None
+    resultado = analizar(nombre_archivo, contenido, sonar, gemini, prompts)  # fuera de la transacción: puede tardar
     with conexion.transaction():
         estudiante = repo_grupos.estudiante_por_nombre(conexion, grupo_id, nombre_estudiante)
         entrega_id = repo_analisis.guardar_entrega(
@@ -166,7 +177,9 @@ def analizar_y_guardar(
             int(usuario["id"]),
             resultado.archivos,
         )
-        analisis = repo_analisis.guardar_analisis(conexion, entrega_id, VERSION_MOTOR, resultado.reporte)
+        analisis = repo_analisis.guardar_analisis(
+            conexion, entrega_id, VERSION_MOTOR, resultado.reporte, ia=resultado.ia
+        )
     return {
         "id": estudiante["id"],
         "grupo_id": grupo_id,

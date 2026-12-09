@@ -160,10 +160,18 @@ export function mapReportToDiagnosis({ studentId, fileName, report }) {
      }))
    : null
 
+ // Se muestran los dos resultados de pensamiento computacional: el del motor (con puntaje) y el de la IA.
+ const toCtDimension = (dim) => ({
+  id: dim.id,
+  name: dim.name,
+  score: typeof dim.score === 'number' ? dim.score : null,
+  level: dim.level,
+  evidence: dim.evidence ?? '',
+  reference: dim.reference ?? '',
+ })
+ const motorCt = (report.ct_dimensions ?? []).map(toCtDimension)
  const geminiCt =
-  aiFeedback?.status === 'ok' && Array.isArray(aiFeedback.ct_dimensions) && aiFeedback.ct_dimensions.length > 0
-   ? aiFeedback.ct_dimensions
-   : report.ct_dimensions ?? []
+  aiFeedback?.status === 'ok' && Array.isArray(aiFeedback.ct_dimensions) ? aiFeedback.ct_dimensions.map(toCtDimension) : []
 
  return {
   id: `dia-${studentId}`,
@@ -192,12 +200,8 @@ export function mapReportToDiagnosis({ studentId, fileName, report }) {
    promptVersion: aiFeedback?.prompt_version ?? 'PC-QMOOD-v1',
    aiStatus: aiFeedback?.status ?? 'not_run',
    aiError: aiFeedback?.error ?? '',
-   dimensions: geminiCt.map((dim) => ({
-    name: dim.name,
-    level: dim.level,
-    evidence: dim.evidence,
-    reference: dim.reference,
-   })),
+   dimensions: motorCt,
+   aiDimensions: geminiCt,
    citation:
     'Wing, J. M. (2006). Computational thinking. Communications of the ACM, 49(3), 33–35. https://doi.org/10.1145/1118178.1118215',
   },

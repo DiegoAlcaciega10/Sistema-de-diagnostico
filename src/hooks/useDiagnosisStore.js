@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { aiPrompts, initialServices, pillarCriteria } from '../data/mockData'
 import { groupsApi } from '../services/apiClient'
 import { toApiGroup, toUiDiagnosis, toUiGroup, toUiStudent } from '../services/groupMapper'
 
@@ -20,8 +19,7 @@ async function fetchWorkspace() {
 /**
  * Datos de trabajo guardados en PostgreSQL: grupos NRC, estudiantes y diagnósticos QMOOD.
  * Se cargan al iniciar sesión, así que se ven igual en cualquier pestaña o tras recargar.
- * Los paneles de configuración del administrador (servicios, criterios, prompts) siguen siendo
- * contenido de referencia del prototipo.
+ * Los prompts de IA del administrador se cargan aparte (usePromptsIA).
  */
 export function useDiagnosisStore(user) {
  const userId = user?.id ?? null
@@ -164,8 +162,5 @@ export function useDiagnosisStore(user) {
   diagnoses: current.diagnoses,
   diagnosesByStudent,
   addUploadedDiagnoses,
-  services: initialServices,
-  criteria: pillarCriteria,
-  prompts: aiPrompts,
  }
 }

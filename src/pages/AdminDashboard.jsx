@@ -1,27 +1,29 @@
 import { useState } from 'react'
 import AccountsPanel from '../components/admin/AccountsPanel'
-import CriteriaPanel from '../components/admin/CriteriaPanel'
 import PromptsPanel from '../components/admin/PromptsPanel'
-import ServicesPanel from '../components/admin/ServicesPanel'
 import DiagnosisWorkspace from '../components/domain/DiagnosisWorkspace'
 import WorkspaceStatus from '../components/domain/WorkspaceStatus'
 import PageHeader from '../components/layout/PageHeader'
 import RepoTabsHeader from '../components/layout/RepoTabsHeader'
 import { useAccounts } from '../hooks/useAccounts'
+import { usePromptsIA } from '../hooks/usePromptsIA'
+
+// «Servicios» y «Criterios y umbrales» se desconectaron (09/12): eran datos de ejemplo sin uso real.
+// Sus componentes siguen en components/admin por si se retoman.
+const TAB_IDS = ['cuentas', 'prompts', 'supervision']
 
 export default function AdminDashboard({ store, currentUser, initialTab, selectedGroupId, onSelectGroup }) {
- const [activeTab, setActiveTab] = useState(initialTab ?? 'cuentas')
+ const [activeTab, setActiveTab] = useState(TAB_IDS.includes(initialTab) ? initialTab : 'cuentas')
  const [selectedStudent, setSelectedStudent] = useState(null)
  const [supervisionScreen, setSupervisionScreen] = useState('overview')
  // Cuentas, grupos y diagnósticos vienen del backend; el administrador ve todos los grupos.
  const accounts = useAccounts()
+ const prompts = usePromptsIA()
  const focusedSupervision = activeTab === 'supervision' && supervisionScreen !== 'overview'
 
  const tabs = [
   { id: 'cuentas', label: 'Cuentas y roles', icon: 'users', count: accounts.accounts.length },
-  { id: 'servicios', label: 'Servicios', icon: 'server', count: store.services.length },
-  { id: 'criterios', label: 'Criterios y umbrales', icon: 'settings', count: store.criteria.length },
-  { id: 'prompts', label: 'Prompts de IA', icon: 'robot', count: store.prompts.length },
+  { id: 'prompts', label: 'Prompts de IA', icon: 'robot', count: prompts.prompts.length },
   { id: 'supervision', label: 'Supervisión global', icon: 'eye', count: store.groups.length },
  ]
 
@@ -59,9 +61,16 @@ export default function AdminDashboard({ store, currentUser, initialTab, selecte
     onDelete={accounts.deleteAccount}
    />
   ),
-  servicios: <ServicesPanel services={store.services} />,
-  criterios: <CriteriaPanel criteria={store.criteria} />,
-  prompts: <PromptsPanel prompts={store.prompts} />,
+  prompts: (
+   <PromptsPanel
+    prompts={prompts.prompts}
+    status={prompts.status}
+    loadError={prompts.loadError}
+    onReload={prompts.reload}
+    onSave={prompts.saveVersion}
+    onActivate={prompts.activate}
+   />
+  ),
   supervision,
  }
 
@@ -79,7 +88,7 @@ export default function AdminDashboard({ store, currentUser, initialTab, selecte
      title="Gobernanza y"
      emphasis="supervisión"
      suffix="del sistema"
-     description="Administre cuentas, supervise servicios, consulte los criterios QMOOD y revise diagnósticos Java sin alterarlos."
+     description="Administre cuentas, redacte los prompts de la IA y revise diagnósticos Java sin alterarlos."
     />
    )}
 

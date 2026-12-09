@@ -52,6 +52,8 @@ const FIELD_HINTS = {
  asignatura: 'asignatura',
  estudiante: 'nombre del estudiante',
  archivo: 'archivo .java o .zip',
+ instrucciones: 'instrucciones (entre 20 y 8000 caracteres)',
+ nota: 'nota (hasta 300 caracteres)',
 }
 
 // FastAPI responde 422 con una lista de errores por campo; se resume en un mensaje en español.
@@ -160,4 +162,16 @@ export const analysisApi = {
  },
  // Código fuente guardado de una entrega, para revisar las evidencias.
  deliveryFiles: (deliveryId) => request(`/api/entregas/${deliveryId}/archivos`),
+}
+
+// Prompts de Gemini editables por el administrador. Cada guardado crea una versión nueva y activa.
+export const promptsApi = {
+ list: () => request('/api/prompts-ia'),
+ saveVersion: (clave, instrucciones, nota) =>
+  request(`/api/prompts-ia/${encodeURIComponent(clave)}/versiones`, {
+   method: 'POST',
+   body: { instrucciones, nota: nota || null },
+  }),
+ activate: (clave, versionId) =>
+  request(`/api/prompts-ia/${encodeURIComponent(clave)}/versiones/${versionId}/activar`, { method: 'POST' }),
 }

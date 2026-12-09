@@ -13,7 +13,7 @@ backend/
     config.py          configuración desde variables de entorno o backend/.env
     db.py              conexión a PostgreSQL
     migraciones.py     aplica los archivos de app/sql/ en orden
-    sql/               esquema de la base (001 usuarios, 002 sesiones, 003 grupos y análisis QMOOD, 004 SonarCloud)
+    sql/               esquema de la base (001 usuarios, 002 sesiones, 003 grupos y análisis QMOOD, 004 SonarCloud, 005 IA y prompts)
     seguridad.py       hash de contraseñas (scrypt) y tokens JWT
     repositorios/      consultas SQL
     servicios/         autenticación, cuentas, grupos y análisis de entregas
@@ -110,3 +110,18 @@ carpeta temporal que se borra al terminar; `sonar-scanner` recibe el token por v
 El resultado se guarda en `sonar_resultado` y `sonar_issue`. Enviar el código de los estudiantes a
 SonarCloud (servicio externo) debe estar aprobado por el tutor.
 
+## Sugerencias con IA (Gemini) guardadas en PostgreSQL
+
+La migración `005_ia_prompts.sql` (aplíquela con `python -m app.cli migrar`) agrega:
+
+- `prompt_ia`: instrucciones de los 2 prompts (pilares de la POO y pensamiento computacional). El
+  administrador las edita en **Administración → Prompts de IA**; cada guardado crea una versión y solo una
+  queda activa. El formato JSON de la respuesta lo agrega siempre el backend.
+- `retroalimentacion_ia`: una fila por análisis que consultó a Gemini, con el **texto exacto enviado** en cada
+  prompt, la respuesta, el modelo, el error (si falló) y la duración.
+- `sugerencia_ia`: las sugerencias por pilar devueltas por la IA.
+- `dimension_pc.origen`: el pensamiento computacional se guarda dos veces, `motor` (con puntaje) e `ia`.
+
+Al aplicarla se copian las sugerencias de IA de los análisis anteriores (estaban solo dentro de
+`analisis.reporte`) y se recupera el resultado del motor donde la IA lo había reemplazado. En esos análisis
+anteriores el texto del prompt queda en `NULL`, porque no se había guardado.
