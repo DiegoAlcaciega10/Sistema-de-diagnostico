@@ -3,8 +3,40 @@ import { analysisApi } from '../../services/apiClient'
 import CodeLineViewer from '../ui/CodeLineViewer'
 import GhBox from '../ui/GhBox'
 import Icon from '../ui/Icon'
+import CodeTrafficLight from './CodeTrafficLight'
 
 const BLOCK_TARGET_LINES = 24
+
+const ALERT_SHORT_LABEL = {
+  'anemic-classes': 'Clase anémica: solo getters/setters',
+  'instanceof-dispatch': 'Usa instanceof en lugar de polimorfismo',
+  'high-coupling': 'Acoplamiento alto (DCC)',
+}
+
+const CLASS_STATUS = {
+  critical: { label: 'Alerta crítica', color: '#BB1B38', soft: '#FDECEF' },
+  warning: { label: 'Por revisar', color: '#B45309', soft: '#FEF3E2' },
+  ok: { label: 'Sin alertas de diseño', color: '#2F7A1F', soft: '#EDF7EA' },
+}
+
+/** Alertas del motor QMOOD que mencionan a la clase y estado de semáforo resultante. */
+function classDiagnosis(typeName, alerts, classes) {
+  if (!typeName || !classes.some((cls) => cls.name === typeName)) return null
+  const own = alerts.filter((alert) => (alert.affected_classes ?? []).includes(typeName))
+  const status = own.some((alert) => alert.severity === 'critical')
+    ? 'critical'
+    : own.length > 0
+      ? 'warning'
+      : 'ok'
+  const instanceofLines = classes.find((cls) => cls.name === typeName)?.instanceofLines ?? []
+  const items = own.map((alert) => {
+    const base = ALERT_SHORT_LABEL[alert.id] ?? alert.title
+    return alert.id === 'instanceof-dispatch' && instanceofLines.length > 0
+      ? `${base} · línea(s) ${instanceofLines.join(', ')}`
+      : base
+  })
+  return { status, items, ...CLASS_STATUS[status] }
+}
 const TYPE_DECL_RE =
   /^\s*(?:public\s+|protected\s+|private\s+)?(abstract\s+)?(?:final\s+|static\s+)*(class|interface|enum|record)\s+([A-Za-z_]\w*)(?:\s+extends\s+([A-Za-z_][\w.<>,\s]*?))?(?:\s+implements\s+([A-Za-z_][\w.<>,\s]*?))?\s*\{?/
 const METHOD_DECL_RE =
@@ -83,7 +115,7 @@ function describeBlockContents(code = '', startLine = 1, endLine = 1) {
   if (hasInstanceof) tags.push('Usa instanceof')
   if (tags.length === 0) tags.push(`Líneas ${startLine} a ${endLine}`)
 
-  return { heading, tags, hasInstanceof }
+  return { heading, tags, hasInstanceof, typeName: typeInfo?.name ?? null }
 }
 
 /**
@@ -153,7 +185,7 @@ function splitJavaIntoBlocks(code = '') {
  * Código fuente real de la entrega dividido en bloques en 2 columnas,
  * detallando exactamente qué clase, atributos y métodos contiene cada bloque.
  */
-export default function DeliveredSourceCard({ deliveryId, classes = [] }) {
+export default function DeliveredSourceCard({ deliveryId, classes = [], alerts = [], overallScore, overallLevel }) {
   const [state, setState] = useState({ deliveryId: null, files: [], error: '' })
   const [chosenPath, setChosenPath] = useState('ALL')
 
@@ -198,6 +230,7 @@ export default function DeliveredSourceCard({ deliveryId, classes = [] }) {
         highlightLines,
         ...part,
         ...info,
+        diagnosis: classDiagnosis(info.typeName, alerts, classes),
       }
     })
   })
@@ -216,7 +249,7 @@ export default function DeliveredSourceCard({ deliveryId, classes = [] }) {
             value={chosenPath}
             onChange={(event) => setChosenPath(event.target.value)}
             aria-label="Filtrar archivo a mostrar"
-            className="max-w-64 rounded-full border border-sky-200 bg-[#F0F9FF] px-3 py-1 font-mono text-[11px] font-medium text-[#122338] focus:border-[#2952FF] focus:outline-none"
+            className="max-w-64 rounded-full border border-[#2952FF]/20 bg-[#EEF2FF] px-3 py-1 font-mono text-[11px] font-medium text-[#122338] focus:border-[#2952FF] focus:outline-none"
           >
             <option value="ALL">Todos los archivos ({state.files.length})</option>
             {state.files.map((item) => (
@@ -229,6 +262,10 @@ export default function DeliveredSourceCard({ deliveryId, classes = [] }) {
       }
       bodyClassName="p-4"
     >
+      <div className="mb-4">
+        <CodeTrafficLight score={overallScore} level={overallLevel} />
+      </div>
+
       {state.error && loaded ? (
         <p role="alert" className="text-xs text-[#BB1B38]">
           {state.error}
@@ -240,9 +277,10 @@ export default function DeliveredSourceCard({ deliveryId, classes = [] }) {
           {blocks.map((block) => (
             <article
               key={block.key}
-              className="overflow-hidden rounded-2xl border border-sky-200/80 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
+              className="overflow-hidden rounded-2xl border border-[#2952FF]/15 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
+              style={block.diagnosis ? { borderLeft: `4px solid ${block.diagnosis.color}` } : undefined}
             >
-              <header className="border-b border-sky-200/70 bg-[#F0F9FF] px-4 py-3">
+              <header className="border-b border-[#2952FF]/15 bg-[#EEF2FF] px-4 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="flex items-center gap-2 text-xs font-bold text-[#122338]">
                     <Icon name="code" className="h-3.5 w-3.5 text-[#2952FF]" />
@@ -252,6 +290,26 @@ export default function DeliveredSourceCard({ deliveryId, classes = [] }) {
                     {block.shortFile} · L{block.startLine}–{block.endLine}
                   </span>
                 </div>
+                {block.diagnosis ? (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold"
+                      style={{ backgroundColor: block.diagnosis.soft, color: block.diagnosis.color }}
+                    >
+                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: block.diagnosis.color }} aria-hidden="true" />
+                      {block.diagnosis.label}
+                    </span>
+                    {block.diagnosis.items.map((item) => (
+                      <span
+                        key={item}
+                        className="rounded-full px-2 py-0.5 text-[10px] font-medium"
+                        style={{ backgroundColor: block.diagnosis.soft, color: block.diagnosis.color }}
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {block.tags.map((tag) => (
                     <span
@@ -259,7 +317,7 @@ export default function DeliveredSourceCard({ deliveryId, classes = [] }) {
                       className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
                         tag.includes('instanceof')
                           ? 'bg-[#FDECEF] text-[#BB1B38]'
-                          : 'bg-white/90 text-[#4A5562] ring-1 ring-sky-200/80'
+                          : 'bg-white/90 text-[#4A5562] ring-1 ring-[#2952FF]/20'
                       }`}
                     >
                       {tag}

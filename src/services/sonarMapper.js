@@ -31,7 +31,22 @@
  * @property {SonarReport|null} [sonar]
  */
 
-export const SONAR_SEVERITIES = ['BLOCKER', 'CRITICAL', 'MAJOR', 'MINOR']
+export const SONAR_SEVERITIES = ['BLOCKER', 'CRITICAL', 'MAJOR', 'MINOR', 'INFO']
+
+/** Tipos de hallazgo que SonarCloud asigna a cada incidencia de la lista. */
+export const SONAR_TYPES = ['BUG', 'VULNERABILITY', 'CODE_SMELL']
+
+export const TYPE_LABEL = {
+ BUG: 'Error lógico',
+ VULNERABILITY: 'Vulnerabilidad',
+ CODE_SMELL: 'Práctica mejorable',
+ OTHER: 'Sin clasificar',
+}
+
+/** Devuelve el tipo conocido de una incidencia o ``OTHER`` si SonarCloud no lo informó. */
+export function sonarTypeOf(issue = {}) {
+ return SONAR_TYPES.includes(issue.type) ? issue.type : 'OTHER'
+}
 
 export const SEVERITY_LABEL = {
  BLOCKER: 'Bloqueante',
@@ -58,11 +73,11 @@ export const SONAR_METRIC_CARDS = [
 ]
 
 export const SEVERITY_TONE = {
- BLOCKER: 'border-[#BB1B38]/40 bg-[#FDECEF] text-[#BB1B38]',
- CRITICAL: 'border-orange-300 bg-orange-100 text-orange-800',
+ BLOCKER: 'border-[#8E1430]/40 bg-[#FDECEF] text-[#8E1430]',
+ CRITICAL: 'border-[#BB1B38]/30 bg-[#FDECEF] text-[#BB1B38]',
  MAJOR: 'border-[#B45309]/30 bg-[#FEF3E2] text-[#9A5A1A]',
- MINOR: 'border-sky-300 bg-sky-100 text-sky-800',
- INFO: 'border-[rgba(18,35,56,0.08)] bg-[#E9F0F5] text-[#4A5562]',
+ MINOR: 'border-[#2952FF]/25 bg-[#EEF2FF] text-[#2952FF]',
+ INFO: 'border-[#64748B]/25 bg-[#F1F5F9] text-[#4A5562]',
 }
 
 /** Extrae la ruta relativa después de ``projectKey:`` y elimina el prefijo ``./``. */
@@ -117,7 +132,7 @@ export function normalizeSonarIssue(issue = {}, index = 0) {
   file: relative,
   line: Number.isFinite(line) && line > 0 ? line : null,
   message: translateSonarMessage(rule, issue.message ?? ''),
-  type: issue.type ?? '',
+  type: String(issue.type ?? '').toUpperCase(),
  }
 }
 

@@ -332,7 +332,13 @@ export default function StudentDiagnosisDetail({ student, group, diagnosis, grou
 
    {activeTab === 'code' ? (
     <section id="panel-code" role="tabpanel" aria-labelledby="tab-code" className="panel-enter space-y-4">
-     <DeliveredSourceCard deliveryId={diagnosis.deliveryId} classes={classes} />
+     <DeliveredSourceCard
+      deliveryId={diagnosis.deliveryId}
+      classes={classes}
+      alerts={alerts}
+      overallScore={diagnosis.overallScore}
+      overallLevel={diagnosis.overallLevel}
+     />
 
      {evidence ? (
       <Disclosure

@@ -3,7 +3,9 @@ import {
   SEVERITY_LABEL,
   SEVERITY_TONE,
   SONAR_SEVERITIES,
+  TYPE_LABEL,
   shortSonarFile,
+  sonarTypeOf,
 } from '../../services/sonarMapper'
 import SonarCharts from '../charts/SonarCharts'
 import Disclosure from '../ui/Disclosure'
@@ -14,6 +16,14 @@ import StatCard from '../ui/StatCard'
 const SEVERITY_FILTERS = [
   { id: 'ALL', label: 'Todas' },
   ...SONAR_SEVERITIES.map((severity) => ({ id: severity, label: SEVERITY_LABEL[severity] ?? severity })),
+]
+
+const TYPE_FILTERS = [
+  { id: 'ALL', label: 'Todos los tipos' },
+  { id: 'BUG', label: TYPE_LABEL.BUG },
+  { id: 'VULNERABILITY', label: TYPE_LABEL.VULNERABILITY },
+  { id: 'CODE_SMELL', label: TYPE_LABEL.CODE_SMELL },
+  { id: 'OTHER', label: TYPE_LABEL.OTHER },
 ]
 
 const formatMetric = (card, metrics) => {
@@ -34,6 +44,7 @@ const formatDebt = (minutes) => {
 
 export default function SonarQualityPanel({ sonar }) {
   const [severity, setSeverity] = useState('ALL')
+  const [typeFilter, setTypeFilter] = useState('ALL')
   const [query, setQuery] = useState('')
 
   const status = sonar?.status ?? 'unavailable'
@@ -51,10 +62,21 @@ export default function SonarQualityPanel({ sonar }) {
     return total
   }, [issues])
 
+  const typeCounts = useMemo(() => {
+    const total = { ALL: issues.length, BUG: 0, VULNERABILITY: 0, CODE_SMELL: 0, OTHER: 0 }
+    issues.forEach((issue) => {
+      total[sonarTypeOf(issue)] += 1
+    })
+    return total
+  }, [issues])
+
+  const urgentCount = (counts.BLOCKER ?? 0) + (counts.CRITICAL ?? 0)
+
   const filteredIssues = useMemo(() => {
     const term = query.trim().toLowerCase()
     return issues.filter((issue) => {
       if (severity !== 'ALL' && issue.severity !== severity) return false
+      if (typeFilter !== 'ALL' && sonarTypeOf(issue) !== typeFilter) return false
       if (!term) return true
       return (
         issue.file.toLowerCase().includes(term) ||
@@ -62,15 +84,15 @@ export default function SonarQualityPanel({ sonar }) {
         issue.rule.toLowerCase().includes(term)
       )
     })
-  }, [issues, query, severity])
+  }, [issues, query, severity, typeFilter])
 
   if (status !== 'ok') {
     return (
       <div className="panel-enter space-y-4">
         <MethodologicalBanner tone="estimation" title="SonarCloud no se ejecutó en esta entrega">
           <p>
-            El diagnóstico principal sigue disponible. Para incluir SonarCloud, vuelve a subir el archivo con la opción
-            activada.
+            El diagnóstico principal sigue disponible. Para incluir SonarCloud, vuelva a subir el archivo con la opción
+            «Incluir SonarCloud» activada.
           </p>
         </MethodologicalBanner>
         {sonar?.message ? (
@@ -86,6 +108,18 @@ export default function SonarQualityPanel({ sonar }) {
 
   return (
     <div className="panel-enter space-y-4">
+      <MethodologicalBanner tone="institutional" title="Revisión complementaria: no cambia el puntaje ni el nivel del diagnóstico">
+        <p>
+          SonarCloud revisa buenas prácticas de programación en Java. Los pilares, el nivel global y las sugerencias
+          de la IA se calculan solo con el modelo QMOOD.{' '}
+          {issues.length === 0
+            ? 'En esta entrega no se detectaron incidencias abiertas.'
+            : urgentCount > 0
+              ? `Hay ${urgentCount} incidencia(s) bloqueante(s) o crítica(s): atiéndalas primero, junto con los errores lógicos.`
+              : 'No hay incidencias bloqueantes ni críticas; atienda primero los errores lógicos y luego las de severidad mayor.'}
+        </p>
+      </MethodologicalBanner>
+
       <section aria-label="Métricas de tamaño y mantenibilidad del código" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div
           className="cursor-help"
@@ -139,22 +173,22 @@ export default function SonarQualityPanel({ sonar }) {
 
       <Disclosure
         title="Resumen visual de hallazgos"
-        subtitle="Tipos de problemas detectados (izquierda) y nivel de urgencia (derecha)"
+        subtitle="Qué clase de problema es (tipo) y qué tan urgente es corregirlo (severidad)"
         icon="chart"
         badge={`${issues.length} abierto(s)`}
         defaultOpen
       >
-        <SonarCharts metrics={metrics} counts={counts} />
+        <SonarCharts issues={issues} hotspots={metrics.security_hotspots} />
       </Disclosure>
 
       <Disclosure
         title="Detalle por archivo y línea"
-        subtitle="Filtra por severidad o busca por archivo, regla o descripción"
+        subtitle="Filtre por severidad o tipo, o busque por archivo, regla o descripción"
         icon="file"
         badge={`${issues.length} incidencia(s)`}
         bodyClassName="p-0"
       >
-        <div className="flex flex-col gap-3 border-b border-[rgba(10,10,10,0.07)] bg-[#F0F9FF]/60 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-[rgba(10,10,10,0.07)] bg-[#EEF2FF]/60 p-3.5 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar hallazgos por severidad">
             {SEVERITY_FILTERS.map((filter) => {
               const active = severity === filter.id
@@ -167,13 +201,13 @@ export default function SonarQualityPanel({ sonar }) {
                   className={`btn-tactile inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold ${
                     active
                       ? 'border-black bg-black text-white shadow-xs'
-                      : 'border-sky-200/80 bg-white text-[#4A5562] hover:border-[#2952FF]/40 hover:text-[#122338]'
+                      : 'border-[#2952FF]/20 bg-white text-[#4A5562] hover:border-[#2952FF]/40 hover:text-[#122338]'
                   }`}
                 >
                   {filter.label}
                   <span
                     className={`rounded-full px-1.5 py-0.5 font-mono text-[9px] tabular-nums ${
-                      active ? 'bg-[#2952FF] text-white' : 'bg-[#F0F9FF] text-[#2952FF]'
+                      active ? 'bg-[#2952FF] text-white' : 'bg-[#EEF2FF] text-[#2952FF]'
                     }`}
                   >
                     {counts[filter.id] ?? 0}
@@ -183,7 +217,35 @@ export default function SonarQualityPanel({ sonar }) {
             })}
           </div>
 
-          <label className="flex items-center gap-2 rounded-full border border-sky-200 bg-white px-3.5 py-1.5 focus-within:border-[#2952FF] focus-within:ring-2 focus-within:ring-[#2952FF]/15">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar hallazgos por tipo">
+            {TYPE_FILTERS.filter((filter) => filter.id !== 'OTHER' || typeCounts.OTHER > 0).map((filter) => {
+              const active = typeFilter === filter.id
+              return (
+                <button
+                  key={filter.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setTypeFilter(filter.id)}
+                  className={`btn-tactile inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold ${
+                    active
+                      ? 'border-black bg-black text-white shadow-xs'
+                      : 'border-[#2952FF]/20 bg-white text-[#4A5562] hover:border-[#2952FF]/40 hover:text-[#122338]'
+                  }`}
+                >
+                  {filter.label}
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[9px] tabular-nums ${
+                      active ? 'bg-[#2952FF] text-white' : 'bg-[#EEF2FF] text-[#2952FF]'
+                    }`}
+                  >
+                    {typeCounts[filter.id] ?? 0}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          <label className="flex items-center gap-2 rounded-full border border-[#2952FF]/20 bg-white px-3.5 py-1.5 focus-within:border-[#2952FF] focus-within:ring-2 focus-within:ring-[#2952FF]/15">
             <Icon name="search" className="h-3.5 w-3.5 text-[#4A5562]" />
             <input
               type="search"
@@ -207,6 +269,7 @@ export default function SonarQualityPanel({ sonar }) {
             <thead>
               <tr>
                 <th scope="col">Severidad</th>
+                <th scope="col">Tipo</th>
                 <th scope="col">Archivo</th>
                 <th scope="col">Línea</th>
                 <th scope="col">Regla</th>
@@ -225,6 +288,9 @@ export default function SonarQualityPanel({ sonar }) {
                       {SEVERITY_LABEL[issue.severity] ?? issue.severity}
                     </span>
                   </td>
+                  <td data-label="Tipo" className="whitespace-nowrap text-xs font-medium text-[#122338]">
+                    {TYPE_LABEL[sonarTypeOf(issue)]}
+                  </td>
                   <td data-label="Archivo">
                     <span className="font-mono text-[11px] font-semibold text-[#122338]" title={issue.file}>
                       {shortSonarFile(issue.file)}
@@ -237,7 +303,7 @@ export default function SonarQualityPanel({ sonar }) {
                     {issue.line ?? '—'}
                   </td>
                   <td data-label="Regla">
-                    <code className="rounded bg-[#F0F9FF] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#2952FF]">
+                    <code className="rounded bg-[#EEF2FF] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#2952FF]">
                       {issue.rule || '—'}
                     </code>
                   </td>
