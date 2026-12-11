@@ -101,6 +101,16 @@ export const QMOOD_L3 = [
  },
 ]
 
+// Métricas que son conteos en el motor (número de clases, métodos o jerarquías): se muestran sin decimales.
+// Las demás son proporciones o promedios por clase y se muestran con 2 decimales.
+const COUNT_METRICS = new Set(['dsc', 'nop', 'cis', 'nom', 'noh'])
+
+export const formatL3Value = (metricId, value) => {
+ const number = Number(value ?? 0)
+ if (!Number.isFinite(number)) return '—'
+ return COUNT_METRICS.has(metricId) ? String(Math.round(number)) : number.toFixed(2)
+}
+
 export const QMOOD_L1 = [
  {
   id: 'reutilizacion',
@@ -117,7 +127,7 @@ export const QMOOD_L1 = [
  {
   id: 'comprensibilidad',
   label: 'Comprensibilidad',
-  color: '#2F6B4F',
+  color: '#2F7A1F',
   equation: '−0.33·ANA + 0.33·DAM − 0.33·DCC + 0.33·CAM − 0.33·NOP − 0.33·NOM − 0.33·DSC',
  },
  {

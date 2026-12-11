@@ -5,7 +5,7 @@ const SEVERITY_META = [
   { key: 'BLOCKER', label: SEVERITY_LABEL.BLOCKER, color: '#9f1239', tooltip: 'Problema muy grave que puede impedir el funcionamiento correcto del programa.' },
   { key: 'CRITICAL', label: SEVERITY_LABEL.CRITICAL, color: '#ea580c', tooltip: 'Error importante o riesgo alto que conviene corregir de inmediato.' },
   { key: 'MAJOR', label: SEVERITY_LABEL.MAJOR, color: '#f59e0b', tooltip: 'Afecta la calidad o claridad del código; recomendable atender pronto.' },
-  { key: 'MINOR', label: SEVERITY_LABEL.MINOR, color: '#0284c7', tooltip: 'Detalle menor de estilo o limpieza fácil de corregir.' },
+  { key: 'MINOR', label: SEVERITY_LABEL.MINOR, color: '#122338', tooltip: 'Detalle menor de estilo o limpieza fácil de corregir.' },
   { key: 'INFO', label: SEVERITY_LABEL.INFO, color: '#64748b', tooltip: 'Observación informativa sin impacto directo en la ejecución.' },
 ]
 
@@ -110,10 +110,10 @@ export default function SonarCharts({ metrics = {}, counts = {} }) {
                     ) : null,
                   )
                 : null}
-              <text x="60" y="57" textAnchor="middle" className="fill-[#0A0A0A] font-mono text-[17px] font-bold">
+              <text x="60" y="57" textAnchor="middle" className="fill-[#122338] font-mono text-[17px] font-bold">
                 {totalTyped}
               </text>
-              <text x="60" y="72" textAnchor="middle" className="fill-[#52525B] font-mono text-[9px]">
+              <text x="60" y="72" textAnchor="middle" className="fill-[#4A5562] font-mono text-[9px]">
                 hallazgos
               </text>
             </svg>
@@ -126,13 +126,13 @@ export default function SonarCharts({ metrics = {}, counts = {} }) {
                 title={row.tooltip}
                 className="cursor-help rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
               >
-                <dt className="flex items-center gap-1.5 text-[11px] font-semibold text-[#0A0A0A]">
+                <dt className="flex items-center gap-1.5 text-[11px] font-semibold text-[#122338]">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: row.color }} aria-hidden="true" />
                   <span className="truncate">{row.label}</span>
                 </dt>
                 <dd className="mt-1 flex items-baseline justify-between gap-2">
-                  <span className="tabular-nums font-mono text-base font-bold text-[#0A0A0A]">{row.value}</span>
-                  <span className="truncate text-[10px] text-[#52525B]">{row.hint}</span>
+                  <span className="tabular-nums font-mono text-base font-bold text-[#122338]">{row.value}</span>
+                  <span className="truncate text-[10px] text-[#4A5562]">{row.hint}</span>
                 </dd>
               </div>
             ))}
@@ -154,7 +154,7 @@ export default function SonarCharts({ metrics = {}, counts = {} }) {
           {severityRows.map((row) => (
             <div key={row.key} title={row.tooltip} className="cursor-help space-y-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-2 text-xs font-medium text-[#0A0A0A]">
+                <span className="flex items-center gap-2 text-xs font-medium text-[#122338]">
                   <span
                     className="h-2.5 w-2.5 rounded-full"
                     style={{ backgroundColor: row.color }}
@@ -162,8 +162,8 @@ export default function SonarCharts({ metrics = {}, counts = {} }) {
                   />
                   {row.label}
                 </span>
-                <span className="tabular-nums font-mono text-[11px] text-[#52525B]">
-                  <strong className="text-[#0A0A0A]">{row.count}</strong> ({row.pct}%)
+                <span className="tabular-nums font-mono text-[11px] text-[#4A5562]">
+                  <strong className="text-[#122338]">{row.count}</strong> ({row.pct}%)
                 </span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-[#F0F9FF]">

@@ -56,7 +56,7 @@ export default function GridLineBarChart({ pillars = [], title = 'Desempeño est
      return (
       <g key={pillar.id}>
        <rect x={x} y={base - height} width={barWidth} height={height} rx="5" fill={`url(#${gradientId})`} />
-       <text x={x + barWidth / 2} y="190" textAnchor="middle" fontSize="10" fontWeight="600" fill="#10303f">
+       <text x={x + barWidth / 2} y="190" textAnchor="middle" fontSize="10" fontWeight="600" fill="#4A5562">
         {(pillar.shortName ?? pillar.name).slice(0, 5)}
        </text>
       </g>

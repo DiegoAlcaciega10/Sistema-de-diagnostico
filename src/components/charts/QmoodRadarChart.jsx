@@ -13,9 +13,9 @@ const ATTRIBUTE_HINTS = {
 }
 
 const interpretValue = (val) => {
-  if (val > 0.05) return { text: 'Favorable', badge: 'bg-[#F0F9FF] text-[#2952FF]', num: 'text-[#0A0A0A]' }
-  if (val < -0.05) return { text: 'A mejorar', badge: 'bg-rose-50 text-rose-700', num: 'text-rose-600' }
-  return { text: 'Neutro', badge: 'bg-slate-100 text-[#52525B]', num: 'text-[#52525B]' }
+  if (val > 0.05) return { text: 'Favorable', badge: 'bg-[#F0F9FF] text-[#2952FF]', num: 'text-[#122338]' }
+  if (val < -0.05) return { text: 'A mejorar', badge: 'bg-[#FDECEF] text-[#BB1B38]', num: 'text-[#BB1B38]' }
+  return { text: 'Neutro', badge: 'bg-slate-100 text-[#4A5562]', num: 'text-[#4A5562]' }
 }
 
 const pointFor = (index, count, radius, cx, cy) => {
@@ -99,7 +99,7 @@ function RadarSvg({ l1, title, summary, large = false }) {
             fontFamily="JetBrains Mono, monospace"
             fontSize={large ? '10.5' : '9.5'}
             fontWeight="600"
-            fill="#10303f"
+            fill="#4A5562"
           >
             {attribute.label}
           </text>
@@ -130,7 +130,7 @@ export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad', 
         <button
           type="button"
           onClick={() => setExpanded(true)}
-          title="Haz clic para ampliar el gráfico"
+          title="Pulse para ampliar el gráfico"
           className="group relative flex shrink-0 flex-col items-center rounded-xl p-1 transition hover:bg-[#F0F9FF]/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2952FF]"
         >
           <RadarSvg l1={l1} title={title} summary={summary} />
@@ -150,13 +150,13 @@ export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad', 
                 title={ATTRIBUTE_HINTS[attribute.id] ?? attribute.label}
                 className={`flex cursor-help items-center justify-between gap-2 border-b border-[rgba(18,35,56,0.06)] text-xs last:border-b-0 ${compact ? 'pb-1' : 'pb-1.5'}`}
               >
-                <span className="flex min-w-0 items-center gap-2 text-[#52525B]">
+                <span className="flex min-w-0 items-center gap-2 text-[#4A5562]">
                   <span
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: attribute.color }}
                     aria-hidden="true"
                   />
-                  <span className="truncate font-medium text-[#0A0A0A]">{attribute.label}</span>
+                  <span className="truncate font-medium text-[#122338]">{attribute.label}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${status.badge}`}>
@@ -173,11 +173,11 @@ export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad', 
         </ul>
       </div>
 
-      <p className="text-[11px] text-[#52525B]">
-        Línea punteada = <span className="font-mono font-semibold text-[#0A0A0A]">0</span> ·{' '}
+      <p className="text-[11px] text-[#4A5562]">
+        Línea punteada = <span className="font-mono font-semibold text-[#122338]">0</span> ·{' '}
         <strong className="text-[#2952FF]">(+)</strong> Favorable ·{' '}
-        <strong className="text-rose-700">(−)</strong> A mejorar{' '}
-        <span className="text-[#52525B]/80">(común en Comprensibilidad)</span>
+        <strong className="text-[#BB1B38]">(−)</strong> A mejorar{' '}
+        <span className="text-[#4A5562]/80">(común en Comprensibilidad)</span>
       </p>
 
       {expanded && typeof document !== 'undefined'
@@ -195,8 +195,8 @@ export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad', 
               >
                 <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-3">
                   <div>
-                    <h3 className="text-base font-bold text-[#0A0A0A]">{title}</h3>
-                    <p className="mt-0.5 text-xs text-[#52525B]">
+                    <h3 className="text-base font-bold text-[#122338]">{title}</h3>
+                    <p className="mt-0.5 text-xs text-[#4A5562]">
                       Línea punteada = 0 · Positivos (+) son favorables · Negativos (−) indican oportunidad de mejora
                     </p>
                   </div>
@@ -204,7 +204,7 @@ export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad', 
                     type="button"
                     onClick={() => setExpanded(false)}
                     aria-label="Cerrar vista ampliada"
-                    className="btn-tactile rounded-full border border-slate-200 p-1.5 text-[#52525B] hover:bg-slate-100 hover:text-[#0A0A0A]"
+                    className="btn-tactile rounded-full border border-slate-200 p-1.5 text-[#4A5562] hover:bg-slate-100 hover:text-[#122338]"
                   >
                     <Icon name="close" className="h-4 w-4" />
                   </button>
@@ -224,7 +224,7 @@ export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad', 
                           className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="flex items-center gap-2 text-xs font-semibold text-[#0A0A0A]">
+                            <span className="flex items-center gap-2 text-xs font-semibold text-[#122338]">
                               <span
                                 className="h-2.5 w-2.5 shrink-0 rounded-full"
                                 style={{ backgroundColor: attribute.color }}
@@ -242,7 +242,7 @@ export default function QmoodRadarChart({ l1 = {}, title = 'Perfil de calidad', 
                               </span>
                             </span>
                           </div>
-                          <p className="mt-1 text-[11px] leading-4 text-[#52525B]">
+                          <p className="mt-1 text-[11px] leading-4 text-[#4A5562]">
                             {ATTRIBUTE_HINTS[attribute.id]}
                           </p>
                         </li>

@@ -149,3 +149,5 @@ class PromptIA(BaseModel):
     encabezado_datos: str
     activa: Optional[VersionPrompt]
     versiones: list[VersionPrompt]
+    texto_sistema: str
+    usa_texto_sistema: bool

@@ -9,7 +9,7 @@ const NODES = [
  { position: [1.1, 0.4, -1.5], radius: 0.4, color: '#193b3e', detail: 0 },
  { position: [2.8, 1.7, -2.6], radius: 0.48, color: '#A9C1D6', detail: 0 },
  { position: [3.6, -0.4, -1.8], radius: 0.32, color: '#3B6682', detail: 0 },
- { position: [0.2, -0.9, -0.9], radius: 0.24, color: '#061822', detail: 0 },
+ { position: [0.2, -0.9, -0.9], radius: 0.24, color: '#122338', detail: 0 },
  { position: [2.2, -1.3, -2.1], radius: 0.28, color: '#3B6682', detail: 0 },
 ]
 

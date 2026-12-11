@@ -1,14 +1,16 @@
 import { QMOOD_L1, QMOOD_L3 } from '../data/qmood'
 import { normalizeSonarReport } from './sonarMapper'
 
+// Umbral desde el que cada pilar es Satisfactorio (modelo del Hito 3, sección 4.3, escala 0-1).
+// El backend (motor 1.2) lo envía en cada pilar; estos valores solo cubren reportes antiguos.
 const PILLAR_META = {
  abstraction: {
   description: 'Modelado claro de clases, interfaces y responsabilidades del dominio.',
-  threshold: 0.6,
+  threshold: 0.65,
  },
  encapsulation: {
   description: 'Protección de datos internos y control de dependencias entre clases.',
-  threshold: 0.65,
+  threshold: 0.7,
  },
  inheritance: {
   description: 'Reutilización y extensión ordenada mediante jerarquías de clases.',
@@ -16,15 +18,14 @@ const PILLAR_META = {
  },
  polymorphism: {
   description: 'Uso de interfaces y sobrescritura en lugar de condicionales repetitivos.',
-  threshold: 0.6,
+  threshold: 0.58,
  },
 }
 
-const OVERALL_LEVEL = (pillars) => {
- if (!pillars.length) return 'En desarrollo'
- const avg = pillars.reduce((sum, item) => sum + item.score, 0) / pillars.length
- if (avg >= 0.7) return 'Satisfactorio'
- if (avg >= 0.45) return 'En desarrollo'
+// Nivel global del Hito 3: promedio de los 4 pilares; Satisfactorio desde 7.5 y En desarrollo desde 5.5.
+const overallFromScore = (score) => {
+ if (score >= 7.5) return 'Satisfactorio'
+ if (score >= 5.5) return 'En desarrollo'
  return 'Deficiente'
 }
 
@@ -104,7 +105,7 @@ export function mapReportToDiagnosis({ studentId, fileName, report }) {
    description: meta.description,
    score: Number(((pillar.score ?? 0) / 10).toFixed(2)),
    level: pillar.level,
-   threshold: meta.threshold,
+   threshold: typeof pillar.threshold === 'number' ? pillar.threshold / 10 : meta.threshold,
    metrics: (pillar.metrics_used ?? []).map((metricId) => {
     const def = QMOOD_L3.find((item) => item.id === metricId)
     return {
@@ -173,16 +174,26 @@ export function mapReportToDiagnosis({ studentId, fileName, report }) {
  const geminiCt =
   aiFeedback?.status === 'ok' && Array.isArray(aiFeedback.ct_dimensions) ? aiFeedback.ct_dimensions.map(toCtDimension) : []
 
+ // Puntaje global 0-10: lo calcula el backend; en reportes antiguos se promedian los pilares.
+ const overallScore =
+  typeof report.overall_score === 'number'
+   ? report.overall_score
+   : pillars.length
+    ? Number(((pillars.reduce((sum, item) => sum + item.score, 0) / pillars.length) * 10).toFixed(2))
+    : 0
+
  return {
   id: `dia-${studentId}`,
   studentId,
   fileName,
   analyzedAt: (report.analyzed_at ?? new Date().toISOString()).slice(0, 10),
-  overallLevel: OVERALL_LEVEL(pillars),
+  overallScore,
+  overallLevel: report.overall_level ?? overallFromScore(overallScore),
   sonar: normalizeSonarReport(report.sonar ?? null),
   qmood: {
    l3,
    l2,
+   references: report.l3_references ?? {},
    l1,
    oqi: report.indices?.oqi ?? 0,
    tdpi: report.indices?.tdpi ?? 0,

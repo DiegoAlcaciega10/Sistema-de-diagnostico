@@ -12,8 +12,8 @@ const inputClass =
  'w-full rounded-none border border-[rgba(18,35,56,0.12)] bg-white px-3 py-2 text-sm text-[#122338] focus:border-[#122338] focus:outline-none focus:ring-2 focus:ring-[#122338]/10 disabled:bg-[#E9F0F5] disabled:text-[#4A5562]'
 
 const noticeStyles = {
- success: 'border-[rgba(47,107,79,0.25)] bg-[#E9F0F5] text-[#2F6B4F]',
- error: 'border-[rgba(216,122,74,0.35)] bg-[#F0F9FF] text-[#D87A4A]',
+ success: 'border-[#2F7A1F]/25 bg-[#EDF7EA] text-[#2F7A1F]',
+ error: 'border-[rgba(187,27,56,0.25)] bg-[#FDECEF] text-[#BB1B38]',
 }
 
 const formatDate = (value) => {
@@ -79,7 +79,7 @@ function VersionHistory({ prompt, onCopy, onActivate, busy }) {
  )
 }
 
-function PromptEditor({ prompt, onSave, onActivate }) {
+function PromptEditor({ prompt, onSave, onActivate, onUseSystem }) {
  const activeText = prompt.activa?.instrucciones ?? ''
  const activeId = prompt.activa?.id ?? null
  const [draft, setDraft] = useState(activeText)
@@ -129,11 +129,28 @@ function PromptEditor({ prompt, onSave, onActivate }) {
    }
    bodyClassName="space-y-4 p-4"
   >
-   {prompt.activa ? (
-    <p className="text-xs text-[#4A5562]">
-     Última versión activa del {formatDate(prompt.activa.creado_en)} · {prompt.activa.creado_por ?? 'Sistema'}
-    </p>
-   ) : null}
+   <div className="flex flex-wrap items-center justify-between gap-2">
+    {prompt.activa ? (
+     <p className="text-xs text-[#4A5562]">
+      Versión activa del {formatDate(prompt.activa.creado_en)} · {prompt.activa.creado_por ?? 'Sistema'}
+     </p>
+    ) : null}
+    {prompt.usa_texto_sistema ? (
+     <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#2952FF]">
+      Usa el prompt del sistema
+     </span>
+    ) : (
+     <Button
+      variant="outline"
+      size="sm"
+      icon="refresh"
+      disabled={busy}
+      onClick={() => run(() => onUseSystem(prompt.clave))}
+     >
+      Usar prompt del sistema
+     </Button>
+    )}
+   </div>
 
    <div>
     <label htmlFor={textareaId} className="text-xs font-semibold text-[#4A5562]">
@@ -151,7 +168,7 @@ function PromptEditor({ prompt, onSave, onActivate }) {
     />
     <p id={helpId} className="mt-1 flex flex-wrap justify-between gap-2 text-[11px] text-[#4A5562]">
      <span>Escriba el rol, el tono y las reglas. No hace falta pedir el formato JSON: lo agrega el sistema.</span>
-     <span className={validLength ? '' : 'font-semibold text-[#D87A4A]'}>
+     <span className={validLength ? '' : 'font-semibold text-[#BB1B38]'}>
       {trimmed.length} / {MAX_CHARS} (mínimo {MIN_CHARS})
      </span>
     </p>
@@ -215,13 +232,13 @@ function PromptEditor({ prompt, onSave, onActivate }) {
  )
 }
 
-export default function PromptsPanel({ prompts, status, loadError, onReload, onSave, onActivate }) {
+export default function PromptsPanel({ prompts, status, loadError, onReload, onSave, onActivate, onUseSystem }) {
  return (
   <div className="space-y-4">
    <MethodologicalBanner tone="interpretation" title="Prompts que usa la IA (Gemini)">
     Lo que escriba aquí se envía a Gemini en cada análisis nuevo. El sistema agrega siempre el formato de respuesta y
-    los datos de la entrega. Cada guardado crea una versión: puede volver a una anterior cuando quiera, y cada análisis
-    guarda el texto exacto que se envió.
+    los datos de la entrega. Si no edita un prompt, se usa el del sistema; si lo edita, se conserva su versión, y con
+    «Usar prompt del sistema» puede volver al del sistema cuando quiera. Cada análisis guarda el texto exacto enviado.
    </MethodologicalBanner>
 
    {status === 'loading' ? <p className="py-6 text-center text-sm text-[#4A5562]">Cargando prompts…</p> : null}
@@ -242,6 +259,7 @@ export default function PromptsPanel({ prompts, status, loadError, onReload, onS
        prompt={prompt}
        onSave={onSave}
        onActivate={onActivate}
+       onUseSystem={onUseSystem}
       />
      ))}
     </div>

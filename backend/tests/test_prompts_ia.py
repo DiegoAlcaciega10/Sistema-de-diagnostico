@@ -194,3 +194,40 @@ def test_normalizar_ct_reconoce_ids_y_descarta_repetidos() -> None:
         ("decomposition", "Satisfactorio", None),
         ("generalization", "Deficiente", None),
     ]
+
+
+def test_prompt_del_sistema_por_defecto_y_boton(cliente: TestClient, crear_cuenta, abrir_conexion: AbridorConexiones) -> None:  # type: ignore[no-untyped-def]
+    from app.servicios import prompts_ia
+
+    crear_cuenta("admin@espe.edu.ec", rol="administrador")
+    admin = iniciar(cliente, "admin@espe.edu.ec")
+    # Simula una base que guardó un texto anterior del sistema (antes de actualizar el código).
+    conexion = abrir_conexion()
+    try:
+        conexion.execute(
+            "INSERT INTO prompt_ia (clave, version, instrucciones, nota, activo) VALUES "
+            "('pilares_poo', 1, 'Texto anterior del sistema para pilares de la POO.', 'Versión inicial del sistema', true)"
+        )
+    finally:
+        conexion.close()
+
+    pilares = cliente.get("/api/prompts-ia", headers=admin).json()[0]
+    # El texto nuevo del código se aplica solo, una vez, porque nadie había editado el prompt.
+    assert pilares["activa"]["version"] == 2 and pilares["activa"]["nota"] == prompts_ia.NOTA_ACTUALIZACION
+    assert pilares["usa_texto_sistema"] is True and pilares["activa"]["creado_por"] is None
+
+    # El administrador edita: su versión se respeta aunque se vuelva a consultar.
+    cliente.post("/api/prompts-ia/pilares_poo/versiones", headers=admin, json={"instrucciones": NUEVAS_INSTRUCCIONES})
+    pilares = cliente.get("/api/prompts-ia", headers=admin).json()[0]
+    assert pilares["activa"]["version"] == 3 and pilares["usa_texto_sistema"] is False
+
+    # Botón «Usar prompt del sistema»: reactiva la versión del sistema existente (no crea otra).
+    sistema = cliente.post("/api/prompts-ia/pilares_poo/sistema", headers=admin)
+    assert sistema.status_code == 200, sistema.text
+    assert sistema.json()["activa"]["version"] == 2 and sistema.json()["usa_texto_sistema"] is True
+    assert len(sistema.json()["versiones"]) == 3
+    # Si vuelve a una versión anterior del sistema desde el historial, no se le reemplaza.
+    v1 = next(v["id"] for v in sistema.json()["versiones"] if v["version"] == 1)
+    cliente.post(f"/api/prompts-ia/pilares_poo/versiones/{v1}/activar", headers=admin)
+    assert cliente.get("/api/prompts-ia", headers=admin).json()[0]["activa"]["version"] == 1
+    assert cliente.post("/api/prompts-ia/otro/sistema", headers=admin).status_code == 404

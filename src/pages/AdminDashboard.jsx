@@ -1,10 +1,10 @@
-import { useState } from 'react'
 import AccountsPanel from '../components/admin/AccountsPanel'
 import PromptsPanel from '../components/admin/PromptsPanel'
 import DiagnosisWorkspace from '../components/domain/DiagnosisWorkspace'
 import WorkspaceStatus from '../components/domain/WorkspaceStatus'
 import PageHeader from '../components/layout/PageHeader'
 import RepoTabsHeader from '../components/layout/RepoTabsHeader'
+import Icon from '../components/ui/Icon'
 import { useAccounts } from '../hooks/useAccounts'
 import { usePromptsIA } from '../hooks/usePromptsIA'
 
@@ -12,10 +12,12 @@ import { usePromptsIA } from '../hooks/usePromptsIA'
 // Sus componentes siguen en components/admin por si se retoman.
 const TAB_IDS = ['cuentas', 'prompts', 'supervision']
 
-export default function AdminDashboard({ store, currentUser, initialTab, selectedGroupId, onSelectGroup }) {
- const [activeTab, setActiveTab] = useState(TAB_IDS.includes(initialTab) ? initialTab : 'cuentas')
- const [selectedStudent, setSelectedStudent] = useState(null)
- const [supervisionScreen, setSupervisionScreen] = useState('overview')
+const GRAFANA_URL = (import.meta.env.VITE_GRAFANA_URL ?? 'http://localhost:3000').trim()
+
+export default function AdminDashboard({ store, currentUser, tab, onTabChange, workspaceRoute, onWorkspaceNavigate }) {
+ // La pestaña viene de la URL (#/admin/prompts): «Atrás» y recargar conservan la sección.
+ const activeTab = TAB_IDS.includes(tab) ? tab : 'cuentas'
+ const supervisionScreen = workspaceRoute?.screen ?? 'overview'
  // Cuentas, grupos y diagnósticos vienen del backend; el administrador ve todos los grupos.
  const accounts = useAccounts()
  const prompts = usePromptsIA()
@@ -37,12 +39,8 @@ export default function AdminDashboard({ store, currentUser, initialTab, selecte
    diagnosesByStudent={store.diagnosesByStudent}
    users={store.users}
    readOnly
-   selectedGroupId={selectedGroupId}
-   onSelectGroup={onSelectGroup}
-   selectedStudent={selectedStudent}
-   onSelectStudent={setSelectedStudent}
-   onClearStudent={() => setSelectedStudent(null)}
-   onScreenChange={setSupervisionScreen}
+   route={workspaceRoute}
+   onNavigate={onWorkspaceNavigate}
   />
   </>
  )
@@ -69,16 +67,13 @@ export default function AdminDashboard({ store, currentUser, initialTab, selecte
     onReload={prompts.reload}
     onSave={prompts.saveVersion}
     onActivate={prompts.activate}
+    onUseSystem={prompts.applySystemText}
    />
   ),
   supervision,
  }
 
- const handleTabChange = (tabId) => {
-  setActiveTab(tabId)
-  setSupervisionScreen('overview')
-  setSelectedStudent(null)
- }
+ const handleTabChange = (tabId) => onTabChange?.(tabId)
 
  return (
   <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -89,6 +84,19 @@ export default function AdminDashboard({ store, currentUser, initialTab, selecte
      emphasis="supervisión"
      suffix="del sistema"
      description="Administre cuentas, redacte los prompts de la IA y revise diagnósticos Java sin alterarlos."
+     actions={
+      <a
+       href={GRAFANA_URL}
+       target="_blank"
+       rel="noopener noreferrer"
+       className="btn-tactile inline-flex items-center gap-2 rounded-full border border-[rgba(18,35,56,0.16)] bg-white px-4 py-2 text-xs font-semibold text-[#122338] hover:border-[#2952FF] hover:text-[#2952FF]"
+      >
+       <Icon name="activity" className="h-4 w-4 text-[#2952FF]" />
+       Salud del sistema (Grafana)
+       <Icon name="external" className="h-3.5 w-3.5 opacity-60" />
+       <span className="sr-only">(se abre en una pestaña nueva)</span>
+      </a>
+     }
     />
    )}
 

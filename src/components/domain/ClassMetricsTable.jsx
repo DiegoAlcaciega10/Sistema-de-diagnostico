@@ -29,12 +29,12 @@ export default function ClassMetricsTable({ classes = [], embedded = false }) {
             return (
               <tr key={cls.name}>
                 <th scope="row">
-                  <span className="font-mono text-xs font-semibold text-[#0A0A0A]">{cls.name}</span>
-                  <span className="ml-1.5 rounded-full border border-sky-200 bg-[#F0F9FF] px-2 py-0.5 font-mono text-[10px] font-normal text-[#52525B]">
+                  <span className="font-mono text-xs font-semibold text-[#122338]">{cls.name}</span>
+                  <span className="ml-1.5 rounded-full border border-sky-200 bg-[#F0F9FF] px-2 py-0.5 font-mono text-[10px] font-normal text-[#4A5562]">
                     {cls.kind ?? 'class'}
                   </span>
                 </th>
-                <td data-label="Hereda de" className="font-mono text-[11px] text-[#52525B]">
+                <td data-label="Hereda de" className="font-mono text-[11px] text-[#4A5562]">
                   {parents.length > 0 ? parents.join(', ') : '—'}
                 </td>
                 <td data-label="Encapsulación" className="tabular-nums font-mono text-xs">{Number(cls.dam ?? 0).toFixed(2)}</td>
@@ -48,17 +48,17 @@ export default function ClassMetricsTable({ classes = [], embedded = false }) {
                 <td data-label="Alertas">
                   <div className="flex flex-wrap gap-1">
                     {cls.isAnemic ? (
-                      <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                      <span className="rounded-full border border-[#B45309]/30 bg-[#FEF3E2] px-2 py-0.5 text-[10px] font-semibold text-[#B45309]">
                         Solo getters/setters
                       </span>
                     ) : null}
                     {cls.usesInstanceof ? (
-                      <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+                      <span className="rounded-full border border-[#BB1B38]/25 bg-[#FDECEF] px-2 py-0.5 text-[10px] font-semibold text-[#BB1B38]">
                         Usa instanceof
                       </span>
                     ) : null}
                     {!cls.isAnemic && !cls.usesInstanceof ? (
-                      <span className="text-[11px] text-[#52525B]/55">Sin alertas</span>
+                      <span className="text-[11px] text-[#4A5562]/55">Sin alertas</span>
                     ) : null}
                   </div>
                 </td>

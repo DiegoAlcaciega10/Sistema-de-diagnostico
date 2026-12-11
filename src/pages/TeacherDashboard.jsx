@@ -7,16 +7,15 @@ import Button from '../components/ui/Button'
 
 const AstPolyhedron = lazy(() => import('../components/visuals/AstPolyhedron'))
 
-export default function TeacherDashboard({ store, selectedGroupId, onSelectGroup }) {
- const [selectedStudent, setSelectedStudent] = useState(null)
- const [workspaceScreen, setWorkspaceScreen] = useState('overview')
+export default function TeacherDashboard({ store, workspaceRoute, onWorkspaceNavigate }) {
  const [dialog, setDialog] = useState(null)
+ const workspaceScreen = workspaceRoute?.screen ?? 'overview'
 
  // Las operaciones se guardan en el backend; si fallan, el diálogo sigue abierto con el motivo.
  const saveGroup = async (form) => {
   const result = dialog?.group ? await store.updateGroup(dialog.group.id, form) : await store.addGroup(form)
   if (result.ok) {
-   if (!dialog?.group) onSelectGroup(result.value.id)
+   if (!dialog?.group) onWorkspaceNavigate({ groupId: result.value.id, screen: 'overview' })
    setDialog(null)
   }
   return result
@@ -26,9 +25,8 @@ export default function TeacherDashboard({ store, selectedGroupId, onSelectGroup
   const removedId = dialog?.group?.id
   const result = await store.deleteGroup(removedId)
   if (result.ok) {
-   if (removedId === selectedGroupId) {
-    onSelectGroup(null)
-    setSelectedStudent(null)
+   if (String(removedId) === String(workspaceRoute?.groupId)) {
+    onWorkspaceNavigate({ groupId: null, screen: 'overview' }, { replace: true })
    }
    setDialog(null)
   }
@@ -64,15 +62,12 @@ export default function TeacherDashboard({ store, selectedGroupId, onSelectGroup
      studentsByGroup={store.studentsByGroup}
      diagnosesByStudent={store.diagnosesByStudent}
      users={store.users}
-     selectedGroupId={selectedGroupId}
-     onSelectGroup={onSelectGroup}
-     selectedStudent={selectedStudent}
-     onSelectStudent={setSelectedStudent}
-     onClearStudent={() => setSelectedStudent(null)}
+     route={workspaceRoute}
+     onNavigate={onWorkspaceNavigate}
      onEditGroup={(group) => setDialog({ mode: 'form', group })}
      onDeleteGroup={(group) => setDialog({ mode: 'delete', group })}
+     onDeleteStudent={store.removeStudent}
      onAddUploads={(students) => store.addUploadedDiagnoses(students)}
-     onScreenChange={setWorkspaceScreen}
     />
    </div>
 

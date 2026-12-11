@@ -39,7 +39,7 @@ export default function ChevronPipeline({
      const active = activeIndex === index
      const fill = done ? `url(#${gradientId})` : active ? '#ecfeff' : '#ffffff'
      const stroke = done ? '#3B6682' : active ? '#3B6682' : '#e2e8f0'
-     const textFill = done ? '#ffffff' : '#061822'
+     const textFill = done ? '#ffffff' : '#122338'
      const path = `M ${x} 4 H ${x + stepWidth - arrow} L ${x + stepWidth} ${height / 2} L ${
       x + stepWidth - arrow
      } ${height - 4} H ${x} L ${x + arrow} ${height / 2} Z`
@@ -51,7 +51,7 @@ export default function ChevronPipeline({
         {`${index + 1}. ${step.shortLabel ?? step.label}`}
        </text>
        {!compact && step.detail ? (
-        <text x={x + arrow + 8} y="40" fontSize="9" fill={done ? '#ecfeff' : '#10303f'}>
+        <text x={x + arrow + 8} y="40" fontSize="9" fill={done ? '#ecfeff' : '#4A5562'}>
          {step.detail.length > 24 ? `${step.detail.slice(0, 23)}…` : step.detail}
         </text>
        ) : null}

@@ -84,7 +84,7 @@ export default function GroupEditor({ dialog, group, onClose, onSave, onDelete }
      />
     </label>
     {error ? (
-     <p role="alert" className="mt-3 text-xs text-[#D87A4A]">
+     <p role="alert" className="mt-3 text-xs text-[#BB1B38]">
       {error}
      </p>
     ) : null}
@@ -107,7 +107,7 @@ export default function GroupEditor({ dialog, group, onClose, onSave, onDelete }
     }
    >
     {error && dialog === 'delete' ? (
-     <p role="alert" className="mb-3 text-xs text-[#D87A4A]">
+     <p role="alert" className="mb-3 text-xs text-[#BB1B38]">
       {error}
      </p>
     ) : null}

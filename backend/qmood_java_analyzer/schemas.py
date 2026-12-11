@@ -119,7 +119,10 @@ class PillarScore(BaseModel):
     id: Literal["abstraction", "encapsulation", "inheritance", "polymorphism"]
     name: str
     score: float = Field(ge=0.0, le=10.0)
-    level: Literal["Deficiente", "En desarrollo", "Satisfactorio"]
+    # «Sin evidencia» (modelo del Hito 3, sección 4.4): la entrega no usa la técnica; no es un error.
+    level: Literal["Deficiente", "En desarrollo", "Satisfactorio", "Sin evidencia"]
+    # Puntaje desde el que el pilar es Satisfactorio (umbral propio de cada pilar, escala 0-10).
+    threshold: float = Field(default=7.0, ge=0.0, le=10.0)
     metrics_used: list[str] = Field(default_factory=list)
     l1_attributes: list[str] = Field(default_factory=list)
     alerts: list[PillarAlert] = Field(default_factory=list)
@@ -185,6 +188,11 @@ class ProjectReport(BaseModel):
     l1: QualityL1 = Field(default_factory=QualityL1)
     indices: GlobalIndices = Field(default_factory=GlobalIndices)
     pillars: list[PillarScore] = Field(default_factory=list)
+    # Nivel global (Hito 3, sección 4.3): promedio de los 4 pilares en escala 0-10.
+    overall_score: float = Field(default=0.0, ge=0.0, le=10.0)
+    overall_level: Literal["Deficiente", "En desarrollo", "Satisfactorio"] = "Deficiente"
+    # Valores de referencia del equipo usados para normalizar cada métrica L3.
+    l3_references: dict[str, float] = Field(default_factory=dict)
     ct_dimensions: list[CTDimension] = Field(default_factory=list)
     alerts: list[PillarAlert] = Field(default_factory=list)
     sonar: SonarReport | None = None

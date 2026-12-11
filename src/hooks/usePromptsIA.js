@@ -64,5 +64,14 @@ export function usePromptsIA() {
   }
  }
 
- return { prompts, status, loadError, reload, saveVersion, activate }
+ const applySystemText = async (clave) => {
+  try {
+   replace(await promptsApi.restoreSystem(clave))
+   return { ok: true, message: 'Se activó el prompt del sistema. Su versión anterior quedó en el historial.' }
+  } catch (caught) {
+   return { ok: false, message: caught.message }
+  }
+ }
+
+ return { prompts, status, loadError, reload, saveVersion, activate, applySystemText }
 }

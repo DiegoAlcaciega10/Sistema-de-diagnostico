@@ -9,7 +9,7 @@ const inputClass =
 function ErrorMessage({ error }) {
  if (!error) return null
  return (
-  <p role="alert" className="mt-3 flex items-center gap-2 text-xs text-[#D87A4A]">
+  <p role="alert" className="mt-3 flex items-center gap-2 text-xs text-[#BB1B38]">
    <Icon name="alert" className="h-4 w-4" /> {error}
   </p>
  )

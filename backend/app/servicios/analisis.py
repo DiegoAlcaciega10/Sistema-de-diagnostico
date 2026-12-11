@@ -28,7 +28,8 @@ from app.servicios.errores import ErrorServicio
 from app.servicios.gemini_service import PromptsIA
 
 # 1.1: puntajes por pilar y correcciones del parser de Diego (02/12/2026) + SonarQube Cloud opcional.
-VERSION_MOTOR = "qmood-java-1.1"
+# 1.2: umbrales por pilar y nivel global del modelo del Hito 3, y nivel «Sin evidencia» (11/12/2026).
+VERSION_MOTOR = "qmood-java-1.2"
 MAX_BYTES_JAVA = 1 * 1024 * 1024  # un archivo .java de una práctica pesa unos pocos KB
 MAX_BYTES_ZIP = 10 * 1024 * 1024  # el ZIP comprimido; el contenido se limita además en el parser
 

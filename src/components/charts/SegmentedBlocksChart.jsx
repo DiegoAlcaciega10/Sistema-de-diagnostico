@@ -1,12 +1,11 @@
-const levelColors = {
- Deficiente: '#be123c',
- 'En desarrollo': '#b45309',
- Satisfactorio: '#2F6B4F',
-}
+import { LEVEL_COLORS } from '../../theme/palette'
+
+const levelColors = LEVEL_COLORS
 
 const legend = [
  { key: 'Deficiente', label: 'Deficiente' },
  { key: 'En desarrollo', label: 'En desarrollo' },
+ { key: 'Sin evidencia', label: 'Sin evidencia' },
  { key: 'Satisfactorio', label: 'Satisfactorio' },
 ]
 
@@ -21,9 +20,11 @@ export default function SegmentedBlocksChart({ distributions = [], title = 'Dist
   if (total === 0) return Array.from({ length: blockCount }, () => 'Vacio')
   const deficient = Math.round(((item.counts?.Deficiente ?? 0) / total) * blockCount)
   const developing = Math.round(((item.counts?.['En desarrollo'] ?? 0) / total) * blockCount)
+  const noEvidence = Math.round(((item.counts?.['Sin evidencia'] ?? 0) / total) * blockCount)
   return Array.from({ length: blockCount }, (_, index) => {
    if (index < deficient) return 'Deficiente'
    if (index < deficient + developing) return 'En desarrollo'
+   if (index < deficient + developing + noEvidence) return 'Sin evidencia'
    if (index < blockCount) return 'Satisfactorio'
    return 'Vacio'
   })
@@ -64,7 +65,7 @@ export default function SegmentedBlocksChart({ distributions = [], title = 'Dist
          />
         )
        })}
-       <text x={x + blockWidth / 2} y="190" textAnchor="middle" fontSize="10" fontWeight="600" fill="#10303f">
+       <text x={x + blockWidth / 2} y="190" textAnchor="middle" fontSize="10" fontWeight="600" fill="#4A5562">
         {item.name.slice(0, 5)}
        </text>
        <text x={x + blockWidth / 2} y="203" textAnchor="middle" fontSize="9" fill="#64748b">

@@ -216,7 +216,7 @@ export default function DeliveredSourceCard({ deliveryId, classes = [] }) {
             value={chosenPath}
             onChange={(event) => setChosenPath(event.target.value)}
             aria-label="Filtrar archivo a mostrar"
-            className="max-w-64 rounded-full border border-sky-200 bg-[#F0F9FF] px-3 py-1 font-mono text-[11px] font-medium text-[#0A0A0A] focus:border-[#2952FF] focus:outline-none"
+            className="max-w-64 rounded-full border border-sky-200 bg-[#F0F9FF] px-3 py-1 font-mono text-[11px] font-medium text-[#122338] focus:border-[#2952FF] focus:outline-none"
           >
             <option value="ALL">Todos los archivos ({state.files.length})</option>
             {state.files.map((item) => (
@@ -230,7 +230,7 @@ export default function DeliveredSourceCard({ deliveryId, classes = [] }) {
       bodyClassName="p-4"
     >
       {state.error && loaded ? (
-        <p role="alert" className="text-xs text-rose-600">
+        <p role="alert" className="text-xs text-[#BB1B38]">
           {state.error}
         </p>
       ) : null}
@@ -244,7 +244,7 @@ export default function DeliveredSourceCard({ deliveryId, classes = [] }) {
             >
               <header className="border-b border-sky-200/70 bg-[#F0F9FF] px-4 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="flex items-center gap-2 text-xs font-bold text-[#0A0A0A]">
+                  <h4 className="flex items-center gap-2 text-xs font-bold text-[#122338]">
                     <Icon name="code" className="h-3.5 w-3.5 text-[#2952FF]" />
                     {block.heading}
                   </h4>
@@ -258,8 +258,8 @@ export default function DeliveredSourceCard({ deliveryId, classes = [] }) {
                       key={tag}
                       className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
                         tag.includes('instanceof')
-                          ? 'bg-rose-100 text-rose-700'
-                          : 'bg-white/90 text-[#52525B] ring-1 ring-sky-200/80'
+                          ? 'bg-[#FDECEF] text-[#BB1B38]'
+                          : 'bg-white/90 text-[#4A5562] ring-1 ring-sky-200/80'
                       }`}
                     >
                       {tag}

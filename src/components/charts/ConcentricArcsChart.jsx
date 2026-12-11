@@ -1,10 +1,7 @@
 import { useId } from 'react'
+import { LEVEL_COLORS } from '../../theme/palette'
 
-const levelColors = {
- Deficiente: '#be123c',
- 'En desarrollo': '#b45309',
- Satisfactorio: '#2F6B4F',
-}
+const levelColors = LEVEL_COLORS
 
 export default function ConcentricArcsChart({ pillars = [], title = 'Dominio por pilar' }) {
  const gradientBase = useId().replace(/:/g, '')
@@ -26,7 +23,7 @@ export default function ConcentricArcsChart({ pillars = [], title = 'Dominio por
      <defs>
       {pillars.map((pillar) => (
        <linearGradient key={pillar.id} id={`${gradientBase}-${pillar.id}`} x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor={levelColors[pillar.level] ?? '#3B6682'} />
+        <stop offset="0%" stopColor={levelColors[pillar.level] ?? '#2952FF'} />
         <stop offset="100%" stopColor={pillar.level === 'Satisfactorio' ? '#A9C1D6' : '#0E0E0E'} />
        </linearGradient>
       ))}
@@ -54,10 +51,10 @@ export default function ConcentricArcsChart({ pillars = [], title = 'Dominio por
        </g>
       )
      })}
-     <text x={center} y={center - 2} textAnchor="middle" fontSize="28" fontWeight="800" fill="#061822">
+     <text x={center} y={center - 2} textAnchor="middle" fontSize="28" fontWeight="800" fill="#122338">
       {Math.round(average * 100)}%
      </text>
-     <text x={center} y={center + 17} textAnchor="middle" fontSize="9" fill="#10303f">
+     <text x={center} y={center + 17} textAnchor="middle" fontSize="9" fill="#4A5562">
       promedio QMOOD
      </text>
     </svg>
@@ -68,7 +65,7 @@ export default function ConcentricArcsChart({ pillars = [], title = 'Dominio por
        <span className="flex items-center gap-2 text-xs text-[#4A5562]">
         <span
          className="h-2.5 w-2.5 rounded-none ring-2 ring-white"
-         style={{ backgroundColor: levelColors[pillar.level] ?? '#3B6682' }}
+         style={{ backgroundColor: levelColors[pillar.level] ?? '#2952FF' }}
          aria-hidden="true"
         />
         {pillar.name}

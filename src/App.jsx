@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect } from 'react'
 import SessionExpiryBanner from './components/layout/SessionExpiryBanner'
 import TopNavbar from './components/layout/TopNavbar'
 import { ROLES } from './data/mockData'
 import { useAuth } from './hooks/useAuth'
 import { useDiagnosisStore } from './hooks/useDiagnosisStore'
-import { useHashRoute } from './hooks/useHashRoute'
+import { parseWorkspaceRoute, useHashRoute, workspaceSegments } from './hooks/useHashRoute'
 import AdminDashboard from './pages/AdminDashboard'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
@@ -13,20 +13,20 @@ import TeacherDashboard from './pages/TeacherDashboard'
 export default function App() {
  const auth = useAuth()
  const store = useDiagnosisStore(auth.user)
- const { view, tab: adminTab, goTo } = useHashRoute()
- const [chosenGroupId, setSelectedGroupId] = useState(null)
+ const { view, tab: adminTab, segments, goTo, goToPath } = useHashRoute()
 
- // Los grupos llegan del backend: si no se eligió uno (o ya no existe) se usa el primero.
- const activeGroup = store.groups.find((group) => group.id === chosenGroupId) ?? store.groups[0]
- const selectedGroupId = activeGroup?.id
+ // Pantalla del espacio de trabajo según la URL. En el panel del administrador va después de «supervision».
+ const workspaceRoute = parseWorkspaceRoute(view === 'admin' ? segments.slice(1) : segments)
+ const navigateWorkspace = useCallback(
+  (next, options) => {
+   const parts = workspaceSegments(next)
+   goToPath(view, view === 'admin' ? ['supervision', ...parts] : parts, options)
+  },
+  [goToPath, view],
+ )
+ // Nombre de la sección actual en la barra superior (las migas de pan detalladas están en cada página).
  const breadcrumb =
-  view === 'teacher'
-   ? ['docente', `NRC-${activeGroup?.nrc ?? '—'}-${activeGroup?.subject?.split(' ')[0] ?? 'POO'}`]
-   : view === 'admin'
-    ? ['admin', 'gobernanza']
-    : view === 'login'
-     ? ['acceso', 'login']
-     : ['sistema', 'QMOOD / Java']
+  view === 'teacher' ? ['Panel docente'] : view === 'admin' ? ['Administración'] : view === 'login' ? ['Acceso'] : []
 
  const homeView = auth.user?.role === ROLES.ADMIN ? 'admin' : 'teacher'
 
@@ -51,8 +51,8 @@ export default function App() {
   const account = await auth.login(email, password)
   if (!account) return false
   const target = account.role === ROLES.ADMIN ? 'admin' : 'teacher'
-  // Si se pidió el panel de este rol (p. ej. #/admin/cuentas) se respeta la pestaña.
-  goTo(target, view === target ? adminTab : null, { replace: true })
+  // Si se pidió una pantalla de este rol (p. ej. #/admin/prompts o un estudiante) se respeta.
+  goToPath(target, view === target ? segments : [], { replace: true })
   window.scrollTo({ top: 0, behavior: 'smooth' })
   return true
  }
@@ -73,12 +73,12 @@ export default function App() {
   if (view === 'admin' && auth.user?.role === ROLES.ADMIN) {
    return (
     <AdminDashboard
-     key={adminTab ?? 'default'}
      store={store}
      currentUser={auth.user}
-     initialTab={adminTab}
-     selectedGroupId={selectedGroupId}
-     onSelectGroup={setSelectedGroupId}
+     tab={adminTab}
+     onTabChange={(tab) => goTo('admin', tab)}
+     workspaceRoute={workspaceRoute}
+     onWorkspaceNavigate={navigateWorkspace}
     />
    )
   }
@@ -87,8 +87,8 @@ export default function App() {
     <TeacherDashboard
      store={store}
      currentUser={auth.user}
-     selectedGroupId={selectedGroupId}
-     onSelectGroup={setSelectedGroupId}
+     workspaceRoute={workspaceRoute}
+     onWorkspaceNavigate={navigateWorkspace}
     />
    )
   }
@@ -128,7 +128,7 @@ export default function App() {
        <p className="mt-1 text-[#4A5562]">Prototipo académico · estimaciones pedagógicas, no calificaciones.</p>
       </div>
       <p className="font-mono text-[10px] tracking-[0.04em] text-[#4A5562]">
-       QMOOD L3/L12 · OQI · TDPI · Java AST · SonarCloud · PostgreSQL
+       Diagnóstico formativo de la POO en Java · modelo QMOOD
       </p>
      </div>
     </footer>

@@ -144,7 +144,8 @@ class PromptsIA:
     pensamiento: PromptIA = field(default_factory=lambda: PromptIA(INSTRUCCIONES_PENSAMIENTO_COMPUTACIONAL))
 
     def version_texto(self) -> str:
-        return f"{VERSION_PROMPT} · pilares v{self.pilares.version or 0} · pc v{self.pensamiento.version or 0}"
+        # Solo los números de versión guardados en prompt_ia, para no mezclar etiquetas del código.
+        return f"prompts · pilares v{self.pilares.version or 0} · pc v{self.pensamiento.version or 0}"
 
 
 def componer_prompt(instrucciones: str, formato: str, encabezado_datos: str, datos: dict[str, Any]) -> str:

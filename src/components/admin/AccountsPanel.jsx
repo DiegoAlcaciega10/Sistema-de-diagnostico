@@ -9,8 +9,8 @@ const MIN_PASSWORD_LENGTH = 10
 
 const emptyForm = { name: '', email: '', password: '', role: ROLES.TEACHER, active: true }
 const noticeStyles = {
- success: 'border-[rgba(47,107,79,0.25)] bg-[#E9F0F5] text-[#2F6B4F]',
- error: 'border-[rgba(216,122,74,0.35)] bg-[#F0F9FF] text-[#D87A4A]',
+ success: 'border-[#2F7A1F]/25 bg-[#EDF7EA] text-[#2F7A1F]',
+ error: 'border-[rgba(187,27,56,0.25)] bg-[#FDECEF] text-[#BB1B38]',
 }
 
 // Las acciones onAdd, onUpdate, onToggle y onDelete llaman al backend y devuelven { ok, message }.
@@ -127,7 +127,7 @@ export default function AccountsPanel({
   if (status === 'error') {
    return (
     <tr>
-     <td colSpan={5} className="text-center text-sm text-[#D87A4A]">
+     <td colSpan={5} className="text-center text-sm text-[#BB1B38]">
       {loadError}{' '}
       <Button variant="ghost" size="sm" icon="activity" onClick={onReload}>
        Reintentar

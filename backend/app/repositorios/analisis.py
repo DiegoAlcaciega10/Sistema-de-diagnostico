@@ -47,8 +47,9 @@ def guardar_analisis(
     """
     indices = reporte["indices"]
     fila = conexion.execute(
-        "INSERT INTO analisis (entrega_id, version_motor, total_archivos, total_clases, oqi, tdpi, reporte) "
-        "VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb) RETURNING id, creado_en",
+        "INSERT INTO analisis (entrega_id, version_motor, total_archivos, total_clases, oqi, tdpi,"
+        " puntaje_global, nivel_global, reporte) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb) RETURNING id, creado_en",
         [
             entrega_id,
             version_motor,
@@ -56,6 +57,8 @@ def guardar_analisis(
             len(reporte["classes"]),
             indices["oqi"],
             indices["tdpi"],
+            reporte.get("overall_score"),
+            reporte.get("overall_level"),
             json.dumps(reporte, ensure_ascii=False),
         ],
     ).fetchone()

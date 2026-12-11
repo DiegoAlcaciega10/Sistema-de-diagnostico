@@ -46,8 +46,13 @@ def buscar(conexion: Conexion, prompt_id: int) -> Fila | None:
     return fila
 
 
-def crear_version(conexion: Conexion, clave: str, instrucciones: str, nota: str | None, usuario_id: int) -> int:
-    """Crea la siguiente versión y la deja activa. Debe llamarse dentro de una transacción."""
+def crear_version(
+    conexion: Conexion, clave: str, instrucciones: str, nota: str | None, usuario_id: int | None
+) -> int:
+    """Crea la siguiente versión y la deja activa. Debe llamarse dentro de una transacción.
+
+    ``usuario_id`` None marca la versión como del sistema (texto que trae el código).
+    """
     # El bloqueo evita que dos guardados simultáneos calculen el mismo número de versión.
     conexion.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", [f"prompt_ia:{clave}"])
     conexion.execute("UPDATE prompt_ia SET activo = false WHERE clave = %s AND activo", [clave])
@@ -66,3 +71,13 @@ def activar(conexion: Conexion, clave: str, prompt_id: int) -> None:
     conexion.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", [f"prompt_ia:{clave}"])
     conexion.execute("UPDATE prompt_ia SET activo = false WHERE clave = %s AND activo", [clave])
     conexion.execute("UPDATE prompt_ia SET activo = true WHERE id = %s", [prompt_id])
+
+
+def buscar_por_texto(conexion: Conexion, clave: str, instrucciones: str) -> Fila | None:
+    """Versión más reciente de la clave cuyo texto coincide exactamente (sin espacios extremos)."""
+    fila: Fila | None = conexion.execute(
+        "SELECT id, version, activo, creado_por FROM prompt_ia WHERE clave = %s AND btrim(instrucciones) = btrim(%s)"
+        " ORDER BY version DESC LIMIT 1",
+        [clave, instrucciones],
+    ).fetchone()
+    return fila

@@ -4,13 +4,13 @@ const variants = {
   primary:
     'bg-[#2952FF] text-white border border-[#2952FF] shadow-[0_2px_10px_rgba(41,82,255,0.25)] hover:bg-[#1D40D8] disabled:bg-[#2952FF]/40 disabled:border-transparent',
   secondary:
-    'bg-[#F4F5F7] text-[#0A0A0A] border border-transparent hover:bg-[#E8EAEE]',
+    'bg-[#F4F5F7] text-[#122338] border border-transparent hover:bg-[#E8EAEE]',
   ghost:
-    'bg-transparent text-[#0A0A0A] border border-transparent hover:bg-[#F4F5F7]',
+    'bg-transparent text-[#122338] border border-transparent hover:bg-[#F4F5F7]',
   danger:
-    'bg-rose-600 text-white border border-rose-600 hover:bg-rose-700',
+    'bg-[#BB1B38] text-white border border-[#BB1B38] hover:bg-[#9A1530]',
   outline:
-    'bg-white text-[#0A0A0A] border border-[rgba(10,10,10,0.16)] hover:border-[#2952FF] hover:text-[#2952FF]',
+    'bg-white text-[#122338] border border-[rgba(10,10,10,0.16)] hover:border-[#2952FF] hover:text-[#2952FF]',
 }
 
 export default function Button({

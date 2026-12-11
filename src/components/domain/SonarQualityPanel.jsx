@@ -75,7 +75,7 @@ export default function SonarQualityPanel({ sonar }) {
         </MethodologicalBanner>
         {sonar?.message ? (
           <Disclosure title="Detalle técnico" subtitle="Mensaje del servidor" icon="terminal">
-            <code className="block whitespace-pre-wrap break-all font-mono text-[11px] text-[#52525B]">
+            <code className="block whitespace-pre-wrap break-all font-mono text-[11px] text-[#4A5562]">
               {sonar.message}
             </code>
           </Disclosure>
@@ -167,7 +167,7 @@ export default function SonarQualityPanel({ sonar }) {
                   className={`btn-tactile inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold ${
                     active
                       ? 'border-black bg-black text-white shadow-xs'
-                      : 'border-sky-200/80 bg-white text-[#52525B] hover:border-[#2952FF]/40 hover:text-[#0A0A0A]'
+                      : 'border-sky-200/80 bg-white text-[#4A5562] hover:border-[#2952FF]/40 hover:text-[#122338]'
                   }`}
                 >
                   {filter.label}
@@ -184,14 +184,14 @@ export default function SonarQualityPanel({ sonar }) {
           </div>
 
           <label className="flex items-center gap-2 rounded-full border border-sky-200 bg-white px-3.5 py-1.5 focus-within:border-[#2952FF] focus-within:ring-2 focus-within:ring-[#2952FF]/15">
-            <Icon name="search" className="h-3.5 w-3.5 text-[#52525B]" />
+            <Icon name="search" className="h-3.5 w-3.5 text-[#4A5562]" />
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Buscar archivo, regla o mensaje"
               aria-label="Buscar hallazgos de SonarCloud por archivo, regla o mensaje"
-              className="w-full min-w-52 bg-transparent text-xs text-[#0A0A0A] placeholder:text-[#52525B]/60 focus:outline-none"
+              className="w-full min-w-52 bg-transparent text-xs text-[#122338] placeholder:text-[#4A5562]/60 focus:outline-none"
             />
           </label>
         </div>
@@ -226,14 +226,14 @@ export default function SonarQualityPanel({ sonar }) {
                     </span>
                   </td>
                   <td data-label="Archivo">
-                    <span className="font-mono text-[11px] font-semibold text-[#0A0A0A]" title={issue.file}>
+                    <span className="font-mono text-[11px] font-semibold text-[#122338]" title={issue.file}>
                       {shortSonarFile(issue.file)}
                     </span>
                     {issue.file && issue.file !== shortSonarFile(issue.file) ? (
-                      <span className="mt-0.5 block font-mono text-[10px] text-[#52525B]">{issue.file}</span>
+                      <span className="mt-0.5 block font-mono text-[10px] text-[#4A5562]">{issue.file}</span>
                     ) : null}
                   </td>
-                  <td data-label="Línea" className="tabular-nums font-mono text-xs text-[#52525B]">
+                  <td data-label="Línea" className="tabular-nums font-mono text-xs text-[#4A5562]">
                     {issue.line ?? '—'}
                   </td>
                   <td data-label="Regla">
@@ -241,7 +241,7 @@ export default function SonarQualityPanel({ sonar }) {
                       {issue.rule || '—'}
                     </code>
                   </td>
-                  <td data-label="Descripción" className="max-w-md whitespace-normal text-xs text-[#52525B]">
+                  <td data-label="Descripción" className="max-w-md whitespace-normal text-xs text-[#4A5562]">
                     {issue.message || 'Sin descripción.'}
                   </td>
                 </tr>
@@ -249,7 +249,7 @@ export default function SonarQualityPanel({ sonar }) {
             </tbody>
           </table>
           {filteredIssues.length === 0 ? (
-            <p className="p-6 text-center text-sm text-[#52525B]">
+            <p className="p-6 text-center text-sm text-[#4A5562]">
               {issues.length === 0
                 ? 'SonarCloud no reportó hallazgos abiertos para esta entrega.'
                 : 'No hay hallazgos que coincidan con el filtro o la búsqueda.'}
@@ -257,8 +257,8 @@ export default function SonarQualityPanel({ sonar }) {
           ) : null}
         </div>
         <div className="border-t border-[rgba(10,10,10,0.07)] bg-[#FAFAFA] px-4 py-2.5">
-          <p className="text-[11px] text-[#52525B]">
-            Mostrando <strong className="text-[#0A0A0A]">{filteredIssues.length}</strong> de {issues.length}{' '}
+          <p className="text-[11px] text-[#4A5562]">
+            Mostrando <strong className="text-[#122338]">{filteredIssues.length}</strong> de {issues.length}{' '}
             incidencia(s) abierta(s)
           </p>
         </div>

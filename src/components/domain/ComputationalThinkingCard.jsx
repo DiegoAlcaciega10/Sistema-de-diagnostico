@@ -31,7 +31,7 @@ export default function ComputationalThinkingCard({ data }) {
    ) : null}
 
    {dimensions.length === 0 ? (
-    <p className="rounded-xl border border-slate-200 bg-[#F0F9FF]/50 p-4 text-center text-xs text-[#52525B]">
+    <p className="rounded-xl border border-slate-200 bg-[#F0F9FF]/50 p-4 text-center text-xs text-[#4A5562]">
      No hay datos de pensamiento computacional disponibles para esta entrega.
     </p>
    ) : (
@@ -46,33 +46,33 @@ export default function ComputationalThinkingCard({ data }) {
        const differs = ai && ai.level !== dimension.level
        return (
         <div key={dimension.id ?? dimension.name} className="rounded-2xl border border-[rgba(10,10,10,0.07)] bg-white p-3.5">
-         <dt className="text-xs font-semibold text-[#0A0A0A]">{dimension.name}</dt>
+         <dt className="text-xs font-semibold text-[#122338]">{dimension.name}</dt>
          <dd className="mt-2 grid gap-2 sm:grid-cols-2">
           <div className="rounded-xl bg-[#F6F7F9] px-3 py-2">
-           <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#52525B]">Motor (métricas)</p>
+           <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#4A5562]">Motor (métricas)</p>
            <div className="mt-1 flex flex-wrap items-center gap-2">
             <StatusBadge level={dimension.level} />
             {typeof dimension.score === 'number' ? (
-             <span className="font-mono text-[11px] text-[#52525B]">{dimension.score.toFixed(1)} / 10</span>
+             <span className="font-mono text-[11px] text-[#4A5562]">{dimension.score.toFixed(1)} / 10</span>
             ) : null}
            </div>
           </div>
           <div className="rounded-xl bg-[#F0F9FF] px-3 py-2">
            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#2952FF]">IA (Gemini)</p>
            <div className="mt-1">
-            {ai ? <StatusBadge level={ai.level} /> : <span className="text-[11px] text-[#52525B]">Sin estimación</span>}
+            {ai ? <StatusBadge level={ai.level} /> : <span className="text-[11px] text-[#4A5562]">Sin estimación</span>}
            </div>
           </div>
          </dd>
-         {ai?.evidence ? <dd className="mt-2 text-xs leading-relaxed text-[#52525B]">{ai.evidence}</dd> : null}
+         {ai?.evidence ? <dd className="mt-2 text-xs leading-relaxed text-[#4A5562]">{ai.evidence}</dd> : null}
          {ai?.reference || dimension.reference ? (
-          <dd className="mt-1 text-xs leading-relaxed text-[#52525B]">
-           <span className="font-semibold text-[#0A0A0A]">Recomendación: </span>
+          <dd className="mt-1 text-xs leading-relaxed text-[#4A5562]">
+           <span className="font-semibold text-[#122338]">Recomendación: </span>
            {ai?.reference || dimension.reference}
           </dd>
          ) : null}
          {differs ? (
-          <dd className="mt-1 text-[11px] text-amber-700">
+          <dd className="mt-1 text-[11px] text-[#B45309]">
            El motor y la IA no coinciden en esta dimensión; conviene revisarla con el código.
           </dd>
          ) : null}

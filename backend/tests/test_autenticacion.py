@@ -14,7 +14,10 @@ from tests.conftest import CONTRASENA, SECRETO_PRUEBAS, iniciar
 def test_salud_confirma_conexion_con_postgresql(cliente: TestClient) -> None:
     respuesta = cliente.get("/api/salud")
     assert respuesta.status_code == 200
-    assert respuesta.json() == {"estado": "ok", "base_datos": True}
+    datos = respuesta.json()
+    # Desde la integración de Grafana (commit 0da0ff9) la salud trae además métricas del monitor.
+    assert datos["estado"] == "ok"
+    assert datos["base_datos"] is True
 
 
 def test_inicio_de_sesion_correcto(cliente: TestClient, crear_cuenta) -> None:  # type: ignore[no-untyped-def]

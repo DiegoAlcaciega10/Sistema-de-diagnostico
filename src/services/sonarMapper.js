@@ -58,9 +58,9 @@ export const SONAR_METRIC_CARDS = [
 ]
 
 export const SEVERITY_TONE = {
- BLOCKER: 'border-rose-300 bg-rose-100 text-[#D87A4A]',
+ BLOCKER: 'border-[#BB1B38]/40 bg-[#FDECEF] text-[#BB1B38]',
  CRITICAL: 'border-orange-300 bg-orange-100 text-orange-800',
- MAJOR: 'border-amber-300 bg-amber-100 text-[#9A5A1A]',
+ MAJOR: 'border-[#B45309]/30 bg-[#FEF3E2] text-[#9A5A1A]',
  MINOR: 'border-sky-300 bg-sky-100 text-sky-800',
  INFO: 'border-[rgba(18,35,56,0.08)] bg-[#E9F0F5] text-[#4A5562]',
 }

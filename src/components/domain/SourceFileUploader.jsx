@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { PIPELINE_STEPS } from '../../data/mockData'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useSourceFileValidator } from '../../hooks/useSourceFileValidator'
 import { analysisApi } from '../../services/apiClient'
-import ChevronPipeline from '../charts/ChevronPipeline'
 import Button from '../ui/Button'
 import GhBox from '../ui/GhBox'
 import Icon from '../ui/Icon'
@@ -10,32 +8,58 @@ import MethodologicalBanner from '../ui/MethodologicalBanner'
 
 const formatSize = (bytes) => `${(bytes / 1024).toFixed(1)} KB`
 
-export default function SourceFileUploader({ group, onComplete, onPendingChange }) {
+// El backend reconoce al estudiante por su nombre sin distinguir mayúsculas ni espacios repetidos.
+const sameName = (value) => value.trim().replace(/\s+/g, ' ').toLowerCase()
+// Para detectar nombres parecidos (tildes o mayúsculas distintas) y avisar antes de crear un duplicado.
+const looseName = (value) =>
+ sameName(value)
+  .normalize('NFD')
+  .replace(/[̀-ͯ]/g, '')
+
+const stepTitle = 'text-xs font-semibold uppercase tracking-[0.12em] text-[#4A5562]'
+
+function StudentMatchHint({ name, existingStudents, onUse }) {
+ if (!name.trim()) return null
+ const exact = existingStudents.find((student) => sameName(student.name) === sameName(name))
+ if (exact) {
+  return (
+   <p className="text-[11px] text-[#2F7A1F]">
+    <Icon name="check" className="mr-1 inline h-3.5 w-3.5" />
+    Se agregará a «{exact.name}», que ya está en este grupo.
+   </p>
+  )
+ }
+ const similar = existingStudents.find((student) => looseName(student.name) === looseName(name))
+ if (similar) {
+  return (
+   <p className="text-[11px] text-[#B45309]">
+    ¿Se refiere a «{similar.name}»? Si lo deja así se creará otro estudiante.{' '}
+    <button type="button" onClick={() => onUse(similar.name)} className="font-semibold underline underline-offset-2">
+     Usar «{similar.name}»
+    </button>
+   </p>
+  )
+ }
+ return <p className="text-[11px] text-[#4A5562]">Estudiante nuevo en este grupo.</p>
+}
+
+export default function SourceFileUploader({ group, existingStudents = [], onComplete, onPendingChange }) {
  const inputRef = useRef(null)
+ const datalistId = useId()
  const [dragging, setDragging] = useState(false)
  const [analyzing, setAnalyzing] = useState(false)
- const [activeStep, setActiveStep] = useState(-1)
- const [progress, setProgress] = useState(0)
- const [completed, setCompleted] = useState(false)
- const [apiError, setApiError] = useState('')
+ // Progreso real: qué archivo se está analizando y el resultado de cada uno.
+ const [current, setCurrent] = useState(null)
+ const [results, setResults] = useState([])
  // SonarCloud es opcional: complementa QMOOD, pero el escáner puede tardar varios minutos.
  const [includeSonar, setIncludeSonar] = useState(true)
  const validator = useSourceFileValidator()
  const pendingCount = validator.entries.length
 
- // El contenedor usa este número para confirmar antes de salir con archivos sin analizar.
+ // El contenedor usa este número para avisar antes de salir con archivos sin analizar.
  useEffect(() => {
   onPendingChange?.(pendingCount)
  }, [pendingCount, onPendingChange])
-
- useEffect(() => {
-  if (!analyzing) return undefined
-  const timer = setInterval(() => {
-   setActiveStep((current) => Math.min(current + 1, PIPELINE_STEPS.length - 1))
-   setProgress((current) => Math.min(90, Math.max(current, 15) + 2))
-  }, 1800)
-  return () => clearInterval(timer)
- }, [analyzing])
 
  const handleDrop = (event) => {
   event.preventDefault()
@@ -47,36 +71,40 @@ export default function SourceFileUploader({ group, onComplete, onPendingChange 
  // los demás continúan y el que falló queda en la lista con su motivo para corregirlo.
  const handleAnalyze = async () => {
   if (!validator.isReady || analyzing) return
-  setApiError('')
-  setCompleted(false)
+  setResults([])
   setAnalyzing(true)
-  setActiveStep(0)
-  setProgress(5)
 
   const entries = validator.entries
   const saved = []
-  const failures = []
+  const outcome = []
+  let failures = 0
   for (let idx = 0; idx < entries.length; idx += 1) {
    const entry = entries[idx]
-   setActiveStep(Math.min(idx + 1, PIPELINE_STEPS.length - 1))
+   setCurrent({ index: idx + 1, total: entries.length, fileName: entry.file.name })
    try {
-    saved.push(
-     await analysisApi.uploadDelivery(group.id, entry.file, entry.studentName.trim(), { includeSonar }),
-    )
+    saved.push(await analysisApi.uploadDelivery(group.id, entry.file, entry.studentName.trim(), { includeSonar }))
     validator.removeEntry(entry.id)
+    outcome.push({ id: entry.id, fileName: entry.file.name, student: entry.studentName.trim(), ok: true })
    } catch (error) {
-    const message = error?.message ?? 'No se pudo analizar el archivo.'
-    failures.push(message.includes(entry.file.name) ? message : `${entry.file.name}: ${message}`)
+    failures += 1
+    outcome.push({
+     id: entry.id,
+     fileName: entry.file.name,
+     student: entry.studentName.trim(),
+     ok: false,
+     message: error?.message ?? 'No se pudo analizar el archivo.',
+    })
    }
-   setProgress((current) => Math.max(current, Math.round(((idx + 1) / entries.length) * 100)))
+   setResults([...outcome])
   }
 
+  setCurrent(null)
   setAnalyzing(false)
-  setActiveStep(failures.length === 0 ? PIPELINE_STEPS.length - 1 : -1)
-  setCompleted(failures.length === 0)
-  if (failures.length > 0) setApiError(failures.join('\n'))
-  if (saved.length > 0) onComplete(saved, { remaining: failures.length })
+  if (saved.length > 0) onComplete(saved, { remaining: failures })
  }
+
+ const done = results.length
+ const total = current?.total ?? results.length
 
  return (
   <GhBox
@@ -89,9 +117,11 @@ export default function SourceFileUploader({ group, onComplete, onPendingChange 
    }
    bodyClassName="p-4"
   >
-   <p className="text-xs text-[#52525B]">
-    Sube archivos <code className="rounded bg-sky-50 px-1.5 py-0.5 font-mono text-[#2952FF]">.java</code> (máx. 1 MB) o{' '}
-    <code className="rounded bg-sky-50 px-1.5 py-0.5 font-mono text-[#2952FF]">.zip</code> (máx. 10 MB).
+   <h4 className={stepTitle}>1 · Seleccione los archivos</h4>
+   <p className="mt-1 text-xs text-[#4A5562]">
+    Suba archivos <code className="rounded bg-[#EEF2FF] px-1.5 py-0.5 font-mono text-[#2952FF]">.java</code> (máx. 1 MB) o
+    proyectos <code className="rounded bg-[#EEF2FF] px-1.5 py-0.5 font-mono text-[#2952FF]">.zip</code> (máx. 10 MB). El
+    código no se ejecuta: solo se analiza su estructura.
    </p>
 
    <div
@@ -102,17 +132,15 @@ export default function SourceFileUploader({ group, onComplete, onPendingChange 
     onDragOver={(event) => event.preventDefault()}
     onDragLeave={() => setDragging(false)}
     onDrop={handleDrop}
-    className={`mt-4 rounded-2xl border-2 border-dashed px-5 py-8 text-center transition-colors ${
-     dragging
-      ? 'border-[#2952FF] bg-sky-100/80'
-      : 'border-sky-300/90 bg-sky-50/70 hover:border-[#2952FF]/60 hover:bg-sky-50'
+    className={`mt-3 rounded-2xl border-2 border-dashed px-5 py-8 text-center transition-colors ${
+     dragging ? 'border-[#2952FF] bg-[#EEF2FF]' : 'border-[#2952FF]/30 bg-[#F6F8FF] hover:border-[#2952FF]/60'
     }`}
    >
-    <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-sky-200 bg-white text-[#2952FF] shadow-xs">
+    <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-[#2952FF]/20 bg-white text-[#2952FF] shadow-xs">
      <Icon name="upload" className="h-5 w-5" />
     </span>
-    <p className="mt-3 text-sm font-semibold text-[#0A0A0A]">Arrastra aquí los archivos</p>
-    <p className="mt-1 text-xs text-[#52525B]">Puedes cargar varios archivos a la vez</p>
+    <p className="mt-3 text-sm font-semibold text-[#122338]">Arrastre aquí los archivos</p>
+    <p className="mt-1 text-xs text-[#4A5562]">Puede cargar varios archivos a la vez</p>
     <input
      ref={inputRef}
      type="file"
@@ -125,124 +153,96 @@ export default function SourceFileUploader({ group, onComplete, onPendingChange 
       event.target.value = ''
      }}
     />
-    <Button
-     variant="outline"
-     size="sm"
-     icon="archive"
-     className="mt-4 border-sky-200 bg-white text-[#2952FF] hover:border-[#2952FF] hover:bg-sky-50"
-     onClick={() => inputRef.current?.click()}
-    >
+    <Button variant="outline" size="sm" icon="archive" className="mt-4" onClick={() => inputRef.current?.click()}>
      Seleccionar archivos
     </Button>
    </div>
 
    {validator.errors.length > 0 ? (
-    <div className="mt-4 rounded-none border border-[rgba(216,122,74,0.35)] bg-[#F0F9FF] p-3" role="alert">
+    <div className="mt-4 rounded-xl border border-[#BB1B38]/25 bg-[#FDECEF] p-3" role="alert">
      <div className="flex items-center justify-between gap-2">
-      <p className="flex items-center gap-2 text-xs font-bold text-[#D87A4A]">
+      <p className="flex items-center gap-2 text-xs font-bold text-[#BB1B38]">
        <Icon name="circleAlert" className="h-4 w-4" />
        Archivos rechazados
       </p>
       <button
        type="button"
        onClick={validator.clearErrors}
-       className="text-[11px] font-bold text-[#D87A4A] underline underline-offset-2"
+       className="text-[11px] font-bold text-[#BB1B38] underline underline-offset-2"
       >
        Limpiar avisos
       </button>
      </div>
-     <ul className="mt-2 space-y-1 text-[11px] text-[#D87A4A]">
+     <ul className="mt-2 space-y-1 text-[11px] text-[#BB1B38]">
       {validator.errors.map((error) => (
        <li key={error}>· {error}</li>
       ))}
      </ul>
-     <p className="mt-2 text-[10px] text-[#D87A4A]">
-      Extensiones rechazadas con frecuencia: <code className="font-mono">.py</code>,{' '}
-      <code className="font-mono">.cs</code>, <code className="font-mono">.txt</code>.
-     </p>
     </div>
    ) : null}
 
    {validator.entries.length > 0 ? (
-    <h4 className="mt-5 text-xs font-semibold uppercase tracking-[0.12em] text-[#4A5562]">
-     2 · Indique el estudiante de cada archivo
-    </h4>
-   ) : null}
-   {validator.entries.length > 0 ? (
-    <ul className="mt-2 space-y-2">
-     {validator.entries.map((entry) => (
-      <li key={entry.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[rgba(18,35,56,0.08)] bg-white p-3">
-       <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-[#2952FF]">
-        <Icon name={entry.file.name.toLowerCase().endsWith('.zip') ? 'archive' : 'java'} className="h-4 w-4" />
-       </span>
-       <div className="min-w-0 flex-1">
-        <p className="truncate font-mono text-[11px] font-semibold text-ink">{entry.file.name}</p>
-        <p className="text-[10px] text-[#52525B]">{formatSize(entry.file.size)}</p>
-       </div>
-       <label className="flex items-center gap-2 text-[11px] text-[#52525B]">
-        Estudiante
-        <input
-         type="text"
-         value={entry.studentName}
-         onChange={(event) => validator.updateStudentName(entry.id, event.target.value)}
-         placeholder="Nombre completo"
-         aria-label={`Nombre del estudiante para ${entry.file.name}`}
-         className="w-44 rounded-lg border border-sky-200 bg-sky-50/40 px-2.5 py-1.5 text-xs text-[#0A0A0A] focus:border-[#2952FF] focus:bg-white focus:outline-none"
-        />
-       </label>
-       <button
-        type="button"
-        onClick={() => validator.removeEntry(entry.id)}
-        aria-label={`Quitar ${entry.file.name}`}
-        className="btn-tactile rounded-lg p-1.5 text-[#52525B] hover:bg-rose-50 hover:text-rose-600"
-       >
-        <Icon name="close" className="h-4 w-4" />
-       </button>
-      </li>
-     ))}
-    </ul>
+    <>
+     <h4 className={`mt-5 ${stepTitle}`}>2 · Indique el estudiante de cada archivo</h4>
+     <p className="mt-1 text-[11px] text-[#4A5562]">
+      Al escribir se sugieren los estudiantes que ya están en el grupo, para no crear duplicados.
+     </p>
+     <datalist id={datalistId}>
+      {existingStudents.map((student) => (
+       <option key={student.id} value={student.name} />
+      ))}
+     </datalist>
+     <ul className="mt-2 space-y-2">
+      {validator.entries.map((entry) => (
+       <li key={entry.id} className="rounded-xl border border-[rgba(18,35,56,0.08)] bg-white p-3">
+        <div className="flex flex-wrap items-center gap-3">
+         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#2952FF]">
+          <Icon name={entry.file.name.toLowerCase().endsWith('.zip') ? 'archive' : 'java'} className="h-4 w-4" />
+         </span>
+         <div className="min-w-0 flex-1">
+          <p className="truncate font-mono text-[11px] font-semibold text-[#122338]">{entry.file.name}</p>
+          <p className="text-[10px] text-[#4A5562]">{formatSize(entry.file.size)}</p>
+         </div>
+         <label className="flex items-center gap-2 text-[11px] text-[#4A5562]">
+          Estudiante
+          <input
+           type="text"
+           list={datalistId}
+           value={entry.studentName}
+           onChange={(event) => validator.updateStudentName(entry.id, event.target.value)}
+           placeholder="Nombre completo"
+           aria-label={`Nombre del estudiante para ${entry.file.name}`}
+           disabled={analyzing}
+           className="w-52 rounded-lg border border-[#2952FF]/20 bg-[#F6F8FF] px-2.5 py-1.5 text-xs text-[#122338] focus:border-[#2952FF] focus:bg-white focus:outline-none"
+          />
+         </label>
+         <button
+          type="button"
+          onClick={() => validator.removeEntry(entry.id)}
+          aria-label={`Quitar ${entry.file.name}`}
+          disabled={analyzing}
+          className="btn-tactile rounded-lg p-1.5 text-[#4A5562] hover:bg-[#FDECEF] hover:text-[#BB1B38]"
+         >
+          <Icon name="close" className="h-4 w-4" />
+         </button>
+        </div>
+        <div className="mt-1.5 pl-11">
+         <StudentMatchHint
+          name={entry.studentName}
+          existingStudents={existingStudents}
+          onUse={(name) => validator.updateStudentName(entry.id, name)}
+         />
+        </div>
+       </li>
+      ))}
+     </ul>
+    </>
    ) : null}
 
    <div className="mt-6 border-t border-border pt-5">
-    <h4 className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#4A5562]">
-     {validator.entries.length > 0 ? '3' : '2'} · Analice y revise el progreso
-    </h4>
-    <ChevronPipeline
-     steps={PIPELINE_STEPS}
-     activeIndex={activeStep}
-     completed={completed}
-     title="Progreso del análisis"
-    />
-    {analyzing ? (
-     <div className="mt-3">
-      <MethodologicalBanner
-       tone="interpretation"
-       title={includeSonar ? 'Analizando el código y revisando calidad con SonarCloud' : 'Analizando el código'}
-       role="status"
-       aria-live="polite"
-      >
-       {includeSonar
-        ? 'Se está revisando la estructura del proyecto y luego ejecutando SonarCloud. Esto puede tardar unos minutos; no cierres esta pantalla.'
-        : 'Se está revisando la estructura del proyecto. Suele tardar unos segundos por entrega.'}
-      </MethodologicalBanner>
-     </div>
-    ) : null}
-    {apiError ? (
-     <div
-      className="mt-3 whitespace-pre-line rounded-none border border-[rgba(216,122,74,0.35)] bg-[#F0F9FF] px-3 py-2 text-xs text-[#D87A4A]"
-      role="alert"
-     >
-      {apiError}
-     </div>
-    ) : null}
-    <div className="mt-4 flex flex-wrap items-center gap-4">
-     <progress
-      className="progress-editorial min-w-48 flex-1"
-      value={progress}
-      max="100"
-      aria-label="Progreso del análisis de entregables"
-     />
-     <span className="font-mono text-xs font-bold text-[#122338]">{progress}%</span>
+    <h4 className={`mb-3 ${stepTitle}`}>{validator.entries.length > 0 || results.length > 0 ? '3' : '2'} · Analice las entregas</h4>
+
+    <div className="flex flex-wrap items-center gap-4">
      <label className="flex items-start gap-2 text-xs text-[#4A5562]">
       <input
        type="checkbox"
@@ -250,21 +250,56 @@ export default function SourceFileUploader({ group, onComplete, onPendingChange 
        onChange={(event) => setIncludeSonar(event.target.checked)}
        disabled={analyzing}
        aria-describedby="ayuda-sonar"
-       className="mt-0.5 h-4 w-4 accent-[#3B6682]"
+       className="mt-0.5 h-4 w-4 accent-[#2952FF]"
       />
       <span>
        Incluir SonarCloud
        <span id="ayuda-sonar" className="block text-[10px] text-[#4A5562]">
-        Más hallazgos de calidad, pero tarda más.
+        Más hallazgos de calidad, pero puede tardar varios minutos por entrega.
        </span>
       </span>
      </label>
      <Button icon="sparkles" onClick={handleAnalyze} disabled={!validator.isReady || analyzing}>
-      {analyzing ? (includeSonar ? 'Analizando con SonarCloud…' : 'Analizando…') : 'Analizar entregables'}
+      {analyzing ? 'Analizando…' : 'Analizar entregas'}
      </Button>
     </div>
     {!validator.isReady && validator.entries.length > 0 ? (
-     <p className="mt-2 text-[11px] text-[#4A5562]">Asigne el nombre del estudiante a cada archivo para continuar.</p>
+     <p className="mt-2 text-[11px] text-[#4A5562]">Escriba el nombre del estudiante en cada archivo para continuar.</p>
+    ) : null}
+
+    {analyzing && current ? (
+     <div className="mt-4 space-y-2" role="status" aria-live="polite">
+      <p className="text-xs font-semibold text-[#122338]">
+       Analizando {current.index} de {current.total} · <span className="font-mono">{current.fileName}</span>
+      </p>
+      <progress className="progress-editorial w-full" value={done} max={total} aria-label="Entregas analizadas" />
+      <MethodologicalBanner tone="interpretation" title={includeSonar ? 'Análisis con SonarCloud en curso' : 'Análisis en curso'}>
+       {includeSonar
+        ? 'Cada entrega se revisa por estructura y luego con SonarCloud; puede tardar unos minutos. No cierre esta pantalla.'
+        : 'Cada entrega suele tardar unos segundos. No cierre esta pantalla.'}
+      </MethodologicalBanner>
+     </div>
+    ) : null}
+
+    {results.length > 0 ? (
+     <ul className="mt-4 space-y-1.5" aria-label="Resultado de cada archivo">
+      {results.map((result) => (
+       <li
+        key={result.id}
+        className={`flex flex-wrap items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
+         result.ok ? 'border-[#2F7A1F]/25 bg-[#EDF7EA] text-[#2F7A1F]' : 'border-[#BB1B38]/25 bg-[#FDECEF] text-[#BB1B38]'
+        }`}
+       >
+        <Icon name={result.ok ? 'circleCheck' : 'circleAlert'} className="mt-0.5 h-4 w-4 shrink-0" />
+        <span className="min-w-0">
+         <span className="font-mono font-semibold">{result.fileName}</span> · {result.student}
+         <span className="block">
+          {result.ok ? 'Guardado.' : `No se pudo analizar: ${result.message} Corrija el archivo y vuelva a intentarlo.`}
+         </span>
+        </span>
+       </li>
+      ))}
+     </ul>
     ) : null}
    </div>
   </GhBox>

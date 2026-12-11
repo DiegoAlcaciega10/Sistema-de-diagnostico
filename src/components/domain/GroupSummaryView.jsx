@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { PILLARS } from '../../data/mockData'
-import { OQI_REFERENCE, QMOOD_L1 } from '../../data/qmood'
+import { QMOOD_L1 } from '../../data/qmood'
+import { formatScore } from '../../services/formatters'
 import ConcentricArcsChart from '../charts/ConcentricArcsChart'
 import GridLineBarChart from '../charts/GridLineBarChart'
 import IndexGaugeChart from '../charts/IndexGaugeChart'
@@ -8,6 +9,7 @@ import QmoodRadarChart from '../charts/QmoodRadarChart'
 import SegmentedBlocksChart from '../charts/SegmentedBlocksChart'
 import DiagnosisFilters from './DiagnosisFilters'
 import Button from '../ui/Button'
+import ConfirmDialog from '../ui/ConfirmDialog'
 import Disclosure from '../ui/Disclosure'
 import GhBox from '../ui/GhBox'
 import HelpButton from '../ui/HelpButton'
@@ -17,7 +19,16 @@ import StatCard from '../ui/StatCard'
 import StatusBadge from '../ui/StatusBadge'
 import DiagnosisHelp from './DiagnosisHelp'
 
-const emptyCounts = () => ({ Deficiente: 0, 'En desarrollo': 0, Satisfactorio: 0 })
+const emptyCounts = () => ({ Deficiente: 0, 'En desarrollo': 0, Satisfactorio: 0, 'Sin evidencia': 0 })
+// Orden para atender primero a quien más lo necesita.
+const LEVEL_PRIORITY = { Deficiente: 0, 'En desarrollo': 1, Satisfactorio: 2 }
+const SORTS = {
+ priority: (a, b) =>
+  (LEVEL_PRIORITY[a.diagnosis.overallLevel] ?? 3) - (LEVEL_PRIORITY[b.diagnosis.overallLevel] ?? 3) ||
+  (a.diagnosis.overallScore ?? 0) - (b.diagnosis.overallScore ?? 0),
+ name: (a, b) => a.student.name.localeCompare(b.student.name, 'es'),
+ scoreDesc: (a, b) => (b.diagnosis.overallScore ?? 0) - (a.diagnosis.overallScore ?? 0),
+}
 const shortNames = {
  abstraction: 'Abs.',
  encapsulation: 'Enc.',
@@ -31,9 +42,13 @@ export default function GroupSummaryView({
  diagnosesByStudent,
  readOnly = false,
  onOpenStudent,
+ onDeleteStudent,
  onUpload,
 }) {
  const [filters, setFilters] = useState({ name: '', date: '', level: '' })
+ const [sortBy, setSortBy] = useState('priority')
+ const [deleting, setDeleting] = useState(null)
+ const [deleteError, setDeleteError] = useState('')
 
  const rows = useMemo(
   () =>
@@ -88,18 +103,36 @@ export default function GroupSummaryView({
     rows.reduce((sum, { diagnosis }) => sum + (diagnosis.qmood?.l1?.[attr.id] ?? 0), 0) / count,
    ]),
   )
-  return { oqi, tdpi, l1, alertCount }
+  const overallScore = rows.reduce((sum, { diagnosis }) => sum + (diagnosis.overallScore ?? 0), 0) / count
+  return { oqi, tdpi, l1, alertCount, overallScore }
  }, [rows])
+
+ const levelFromScore = (score) => (score >= 7.5 ? 'Satisfactorio' : score >= 5.5 ? 'En desarrollo' : 'Deficiente')
 
  const needsAttention = rows.filter(({ diagnosis }) => diagnosis.overallLevel === 'Deficiente').length
  const activeFilters = [filters.name, filters.date, filters.level].filter(Boolean).length
 
- const filteredRows = rows.filter(({ student, diagnosis }) => {
-  const matchesName = student.name.toLowerCase().includes(filters.name.trim().toLowerCase())
-  const matchesDate = !filters.date || diagnosis.analyzedAt === filters.date
-  const matchesLevel = !filters.level || diagnosis.overallLevel === filters.level
-  return matchesName && matchesDate && matchesLevel
- })
+ const filteredRows = rows
+  .filter(({ student, diagnosis }) => {
+   const matchesName = student.name.toLowerCase().includes(filters.name.trim().toLowerCase())
+   const matchesDate = !filters.date || diagnosis.analyzedAt === filters.date
+   const matchesLevel = !filters.level || diagnosis.overallLevel === filters.level
+   return matchesName && matchesDate && matchesLevel
+  })
+  .sort(SORTS[sortBy] ?? SORTS.priority)
+
+ const sortButton = (key, label) => (
+  <button
+   type="button"
+   onClick={() => setSortBy(key)}
+   aria-pressed={sortBy === key}
+   className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+    sortBy === key ? 'bg-[#122338] text-white' : 'bg-[#F4F5F7] text-[#4A5562] hover:bg-[#E8EAEE]'
+   }`}
+  >
+   {label}
+  </button>
+ )
 
  const readOnlyBanner = readOnly ? (
   <MethodologicalBanner tone="readonly" title="Supervisión en modo de solo lectura">
@@ -140,23 +173,24 @@ export default function GroupSummaryView({
     <StatCard icon="users" label="Diagnósticos" value={rows.length} detail="Entregas analizadas en el grupo" />
     <StatCard
      icon="gauge"
-     label="Calidad general"
-     value={groupQmood.oqi.toFixed(2)}
-     detail={`Promedio del grupo sobre ${OQI_REFERENCE}`}
+     label="Nivel global promedio"
+     value={`${formatScore(groupQmood.overallScore)} / 10`}
+     detail={levelFromScore(groupQmood.overallScore)}
     />
     <StatCard
-     icon="layers"
+     icon="alert"
      tone="accent"
-     label="Índice de diseño"
-     value={groupQmood.tdpi.toFixed(2)}
-     detail="Promedio en escala de 0 a 11"
+     label="Alertas de diseño"
+     value={groupQmood.alertCount}
+     detail="Suma de alertas en las entregas"
     />
     <StatCard
      icon={needsAttention > 0 ? 'alertOctagon' : 'circleCheck'}
      tone={needsAttention > 0 ? 'rose' : 'brand'}
      label="Requieren atención"
      value={needsAttention}
-     detail={`Nivel global Deficiente · ${groupQmood.alertCount} alerta(s) de diseño`}
+     detail={needsAttention > 0 ? 'Nivel global Deficiente · pulse para filtrarlos' : 'Ningún nivel global Deficiente'}
+     onClick={needsAttention > 0 ? () => setFilters({ ...filters, level: 'Deficiente' }) : undefined}
     />
    </section>
 
@@ -180,8 +214,19 @@ export default function GroupSummaryView({
      </p>
     }
    >
-    <div className="border-b border-[rgba(18,35,56,0.08)] bg-white p-4">
+    <div className="space-y-3 border-b border-[rgba(18,35,56,0.08)] bg-white p-4">
      <DiagnosisFilters filters={filters} onChange={setFilters} />
+     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Ordenar estudiantes">
+      <span className="text-[11px] font-semibold text-[#4A5562]">Ordenar:</span>
+      {sortButton('priority', 'Primero quienes requieren atención')}
+      {sortButton('scoreDesc', 'Mayor puntaje')}
+      {sortButton('name', 'Nombre A-Z')}
+     </div>
+     {deleteError ? (
+      <p role="alert" className="rounded-xl border border-[#BB1B38]/25 bg-[#FDECEF] px-3 py-2 text-xs text-[#BB1B38]">
+       {deleteError}
+      </p>
+     ) : null}
     </div>
     <div
      className="diagnosis-table-wrapper diagnosis-table-wrapper--no-scroll"
@@ -195,8 +240,7 @@ export default function GroupSummaryView({
        <tr>
         <th scope="col">Estudiante</th>
         <th scope="col">Nivel global</th>
-        <th scope="col">Calidad</th>
-        <th scope="col">Diseño</th>
+        <th scope="col">Puntaje global</th>
         {PILLARS.map((pillar) => (
          <th key={pillar.id} scope="col">
           {pillar.name}
@@ -229,11 +273,8 @@ export default function GroupSummaryView({
          <td data-label="Nivel global">
           <StatusBadge level={diagnosis.overallLevel} className="px-2 text-[10px]" />
          </td>
-         <td data-label="Calidad" className="font-mono text-xs font-semibold text-[#122338]">
-          {(diagnosis.qmood?.oqi ?? 0).toFixed(2)}
-         </td>
-         <td data-label="Diseño" className="font-mono text-xs font-semibold text-[#122338]">
-          {(diagnosis.qmood?.tdpi ?? 0).toFixed(2)}
+         <td data-label="Puntaje global" className="font-mono text-xs font-semibold text-[#122338]">
+          {formatScore(diagnosis.overallScore)} / 10
          </td>
          {PILLARS.map((pillar) => {
           const value = diagnosis.pillars.find((item) => item.id === pillar.id)
@@ -254,6 +295,21 @@ export default function GroupSummaryView({
           >
            Abrir
           </Button>
+          {onDeleteStudent ? (
+           <Button
+            variant="ghost"
+            size="sm"
+            icon="trash"
+            className="ml-1 px-2 py-1 text-[11px]"
+            onClick={() => {
+             setDeleteError('')
+             setDeleting(student)
+            }}
+            aria-label={`Eliminar a ${student.name}`}
+           >
+            Eliminar
+           </Button>
+          ) : null}
          </td>
         </tr>
        ))}
@@ -277,28 +333,27 @@ export default function GroupSummaryView({
    </GhBox>
 
    <Disclosure
-    title="Perfil de calidad del grupo"
-    subtitle="Promedios de calidad, diseño y sus 6 dimensiones clave"
+    title="Indicadores técnicos QMOOD del grupo"
+    subtitle="Calidad general (OQI), índice de diseño (TDPI) y las 6 dimensiones de calidad"
     icon="gauge"
     badge={`${groupQmood.alertCount} alerta(s)`}
    >
     <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
      <div className="space-y-4">
-      <IndexGaugeChart
-       value={groupQmood.oqi}
-       max={OQI_REFERENCE}
-       label="Calidad general promedio"
-       hint="Combina las 6 dimensiones de calidad del código."
-       color="#2952FF"
-       compact
-      />
+      <div>
+       <p className="text-[11px] font-semibold text-[#4A5562]">Calidad general promedio (OQI)</p>
+       <p className="mt-1 font-mono text-2xl font-bold text-[#122338] tabular-nums">{groupQmood.oqi.toFixed(2)}</p>
+       <p className="mt-1 text-[11px] leading-4 text-[#4A5562]">
+        Suma de las 6 dimensiones de calidad de QMOOD. No tiene un máximo fijo; sirve para comparar entregas.
+       </p>
+      </div>
       <div className="border-t border-[rgba(18,35,56,0.08)] pt-4">
        <IndexGaugeChart
         value={groupQmood.tdpi}
         max={11}
-        label="Índice de diseño promedio"
+        label="Índice de diseño promedio (TDPI)"
         hint="Resume 11 indicadores de estructura en escala de 0 a 11."
-        color="#0284c7"
+        color="#122338"
         compact
        />
       </div>
@@ -328,6 +383,23 @@ export default function GroupSummaryView({
      </div>
     </div>
    </Disclosure>
+   {onDeleteStudent ? (
+   <ConfirmDialog
+    isOpen={Boolean(deleting)}
+    title="¿Eliminar al estudiante?"
+    confirmLabel="Eliminar estudiante"
+    onCancel={() => setDeleting(null)}
+    onConfirm={async () => {
+     const student = deleting
+     setDeleting(null)
+     const result = await onDeleteStudent?.(student.id)
+     if (result && !result.ok) setDeleteError(result.message)
+    }}
+   >
+    Se eliminarán de forma permanente <strong>{deleting?.name}</strong>, sus entregas y sus diagnósticos. Esta acción no se
+    puede deshacer.
+   </ConfirmDialog>
+   ) : null}
   </div>
  )
 }

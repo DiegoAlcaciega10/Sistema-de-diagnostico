@@ -11,10 +11,10 @@ export default function GhBox({
   ...props
 }) {
   const tones = {
-    white: 'bg-white text-[#0A0A0A] border border-[rgba(10,10,10,0.08)] shadow-[var(--shadow-card)]',
-    arena: 'bg-[#F6F7F9] text-[#0A0A0A] border border-[rgba(10,10,10,0.07)]',
-    glacier: 'bg-[#EEF2FF] text-[#0A0A0A] border border-[#2952FF]/15',
-    navy: 'bg-[#0A0A0A] text-white border border-white/10',
+    white: 'bg-white text-[#122338] border border-[rgba(10,10,10,0.08)] shadow-[var(--shadow-card)]',
+    arena: 'bg-[#F6F7F9] text-[#122338] border border-[rgba(10,10,10,0.07)]',
+    glacier: 'bg-[#EEF2FF] text-[#122338] border border-[#2952FF]/15',
+    navy: 'bg-[#122338] text-white border border-white/10',
   }
   const toneCls = tones[tone] || tones.white
   const dark = tone === 'navy'
@@ -29,12 +29,12 @@ export default function GhBox({
         >
           <div className="min-w-0">
             {title ? (
-              <h3 className={`text-[15px] font-bold tracking-[-0.02em] ${dark ? 'text-white' : 'text-[#0A0A0A]'}`}>
+              <h3 className={`text-[15px] font-bold tracking-[-0.02em] ${dark ? 'text-white' : 'text-[#122338]'}`}>
                 {title}
               </h3>
             ) : null}
             {subtitle ? (
-              <p className={`mt-0.5 text-xs leading-5 ${dark ? 'text-zinc-400' : 'text-[#52525B]'}`}>{subtitle}</p>
+              <p className={`mt-0.5 text-xs leading-5 ${dark ? 'text-zinc-400' : 'text-[#4A5562]'}`}>{subtitle}</p>
             ) : null}
           </div>
           {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

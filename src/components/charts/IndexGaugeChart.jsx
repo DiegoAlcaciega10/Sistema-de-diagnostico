@@ -43,7 +43,7 @@ export default function IndexGaugeChart({
      fontFamily="JetBrains Mono, monospace"
      fontSize="21"
      fontWeight="700"
-     fill="#061822"
+     fill="#122338"
     >
      {display}
     </text>
@@ -53,7 +53,7 @@ export default function IndexGaugeChart({
      textAnchor="middle"
      fontFamily="JetBrains Mono, monospace"
      fontSize="9"
-     fill="#10303f"
+     fill="#4A5562"
     >
      / {max}
     </text>

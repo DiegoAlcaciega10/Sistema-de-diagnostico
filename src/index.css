@@ -3,16 +3,27 @@
 @theme {
   --color-canvas: #FFFFFF;
   --color-subtle: #F6F7F9;
-  --color-ink: #0A0A0A;
-  --color-ink-soft: #52525B;
+  /* Paleta única (ver src/theme/palette.js): marca azul, su triada rojo/verde para los niveles, ámbar intermedio. */
+  --color-ink: #122338;
+  --color-ink-soft: #4A5562;
+  --color-muted: #4A5562;
+  --color-danger: #BB1B38;
+  --color-danger-soft: #FDECEF;
+  --color-success: #2F7A1F;
+  --color-success-soft: #EDF7EA;
+  --color-warning: #B45309;
+  --color-warning-soft: #FEF3E2;
+  --color-neutral: #64748B;
+  --color-neutral-soft: #F1F5F9;
+  --color-brand-soft: #EEF2FF;
   --color-arena: #F0F9FF;
   --color-glacier: #E0F2FE;
-  --color-navy: #0A0A0A;
+  --color-navy: #122338;
   --color-navy-soft: #A1A1AA;
   --color-terra: #2952FF;
-  --color-line: rgba(10, 10, 10, 0.08);
-  --color-line-strong: rgba(10, 10, 10, 0.16);
-  --color-border: rgba(10, 10, 10, 0.09);
+  --color-line: rgba(18, 35, 56, 0.08);
+  --color-line-strong: rgba(18, 35, 56, 0.16);
+  --color-border: rgba(18, 35, 56, 0.09);
   --color-brand: #2952FF;
   --color-brand-deep: #1D40D8;
   --color-accent: #2952FF;

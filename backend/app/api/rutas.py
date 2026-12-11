@@ -290,6 +290,12 @@ def guardar_version_prompt(
     return prompts_ia.guardar_version(conexion, usuario, clave, entrada.instrucciones, entrada.nota)
 
 
+@router.post("/prompts-ia/{clave}/sistema", response_model=PromptIA, tags=["prompts de IA"])
+def usar_prompt_del_sistema(clave: str, _: AdministradorDep, conexion: ConexionDep) -> dict[str, Any]:
+    """Vuelve a usar el prompt que trae el sistema; la versión del administrador queda en el historial."""
+    return prompts_ia.usar_texto_sistema(conexion, clave)
+
+
 @router.post("/prompts-ia/{clave}/versiones/{prompt_id}/activar", response_model=PromptIA, tags=["prompts de IA"])
 def activar_version_prompt(clave: str, prompt_id: int, _: AdministradorDep, conexion: ConexionDep) -> dict[str, Any]:
     """Vuelve a usar una versión anterior del prompt."""

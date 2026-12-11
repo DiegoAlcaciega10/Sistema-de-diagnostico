@@ -48,8 +48,8 @@ export default function Disclosure({
             />
             {icon ? <Icon name={icon} className="h-4 w-4 shrink-0 text-[#2952FF]" /> : null}
             <span className="min-w-0">
-              <span className="block text-sm font-semibold text-[#0A0A0A]">{title}</span>
-              {subtitle ? <span className="mt-0.5 block text-xs font-normal text-[#52525B]">{subtitle}</span> : null}
+              <span className="block text-sm font-semibold text-[#122338]">{title}</span>
+              {subtitle ? <span className="mt-0.5 block text-xs font-normal text-[#4A5562]">{subtitle}</span> : null}
             </span>
             {badge !== undefined && badge !== null ? (
               <span className="ml-auto shrink-0 rounded-full bg-[#2952FF] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-white tabular-nums">

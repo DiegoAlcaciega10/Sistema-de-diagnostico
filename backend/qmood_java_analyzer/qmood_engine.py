@@ -7,6 +7,7 @@ POO y las 3 dimensiones de Pensamiento Computacional con alertas pedagógicas.
 
 from __future__ import annotations
 
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
 import numpy as np
@@ -95,8 +96,36 @@ PILLAR_CONFIG: list[dict[str, object]] = [
 ]
 
 
+# Umbrales del modelo diagnóstico del Hito 3 (sección 4.3), llevados a escala 0-10:
+# (desde Satisfactorio, desde En desarrollo). Por debajo del segundo es Deficiente.
+PILLAR_THRESHOLDS: dict[str, tuple[float, float]] = {
+    "abstraction": (6.5, 5.0),
+    "encapsulation": (7.0, 5.5),
+    "inheritance": (6.0, 4.5),
+    "polymorphism": (5.8, 4.3),
+}
+# Nivel global: promedio de los 4 pilares (Satisfactorio desde 7.5, En desarrollo desde 5.5).
+GLOBAL_THRESHOLDS: tuple[float, float] = (7.5, 5.5)
+
+
+def _redondear(valor: float) -> float:
+    """Redondeo a 2 decimales «hacia arriba en el 5», igual que PostgreSQL (migración 006)."""
+    return float(Decimal(str(valor)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+def _classify_with(
+    score: float, thresholds: tuple[float, float]
+) -> Literal["Deficiente", "En desarrollo", "Satisfactorio"]:
+    satisfactorio, desarrollo = thresholds
+    if score >= satisfactorio:
+        return "Satisfactorio"
+    if score >= desarrollo:
+        return "En desarrollo"
+    return "Deficiente"
+
+
 def _classify_level(score: float) -> Literal["Deficiente", "En desarrollo", "Satisfactorio"]:
-    """Clasifica un puntaje en escala 0-10 en niveles diagnósticos."""
+    """Niveles de pensamiento computacional (0-10): el Hito 3 no define umbrales, se usan 7 y 4."""
     if score >= 7.0:
         return "Satisfactorio"
     if score >= 4.0:
@@ -132,8 +161,9 @@ class QmoodEngine:
         indices = GlobalIndices(oqi=oqi, tdpi=tdpi)
 
         alerts = self._generate_alerts(classes, l3)
-        pillars = self._evaluate_pillars(l3_norm, alerts)
+        pillars = self._evaluate_pillars(l3_norm, alerts, l3)
         ct_dimensions = self._evaluate_ct(l3_norm, l3)
+        overall_score = _redondear(float(np.mean([p.score for p in pillars]))) if pillars else 0.0
 
         return ProjectReport(
             source_name=bundle.source_name,
@@ -145,6 +175,9 @@ class QmoodEngine:
             l1=l1,
             indices=indices,
             pillars=pillars,
+            overall_score=overall_score,
+            overall_level=_classify_with(overall_score, GLOBAL_THRESHOLDS),
+            l3_references={k: float(self.references[k]) for k in L3_ORDER},
             ct_dimensions=ct_dimensions,
             alerts=alerts,
         )
@@ -328,8 +361,14 @@ class QmoodEngine:
         self,
         l3_norm: dict[str, float],
         alerts: list[PillarAlert],
+        l3: ProjectL3 | None = None,
     ) -> list[PillarScore]:
-        """Calcula puntaje (0-10) para cada uno de los 4 pilares de la POO."""
+        """Calcula puntaje (0-10) y nivel de cada pilar con los umbrales propios del Hito 3.
+
+        «Sin evidencia» (Hito 3, sección 4.4): Herencia sin métodos heredados ni jerarquías
+        (MFA = 0 y NOH = 0) o Polimorfismo sin métodos polimórficos (NOP = 0) y sin ``instanceof``.
+        El puntaje sigue siendo 0 y cuenta así en el promedio global, pero no se presenta como error.
+        """
         pillars: list[PillarScore] = []
         for cfg in PILLAR_CONFIG:
             pid = str(cfg["id"])
@@ -344,12 +383,20 @@ class QmoodEngine:
                 l3_norm["nop"] == 0.0 or any(a.id == "instanceof-dispatch" for a in pillar_alerts)
             ):
                 score = 0.0
+            umbrales = PILLAR_THRESHOLDS[pid]
+            level: str = _classify_with(score, umbrales)
+            usa_instanceof = any(a.id == "instanceof-dispatch" for a in pillar_alerts)
+            if l3 is not None and pid == "inheritance" and l3.mfa == 0 and l3.noh == 0:
+                level = "Sin evidencia"
+            if l3 is not None and pid == "polymorphism" and l3.nop == 0 and not usa_instanceof:
+                level = "Sin evidencia"
             pillars.append(
                 PillarScore(
                     id=pid,  # type: ignore[arg-type]
                     name=str(cfg["name"]),
                     score=score,
-                    level=_classify_level(score),
+                    level=level,  # type: ignore[arg-type]
+                    threshold=umbrales[0],
                     metrics_used=metrics_used,
                     l1_attributes=l1_attrs,
                     alerts=pillar_alerts,

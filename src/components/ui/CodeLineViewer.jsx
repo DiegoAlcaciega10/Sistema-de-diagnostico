@@ -30,6 +30,7 @@ export default function CodeLineViewer({
  lineTags = {},
  startLine = 1,
  showAstFooter = true,
+ showLineNumbers = true,
  bodyMaxHeightClass = '',
 }) {
  const lines = code.replace(/\n$/, '').split('\n')
@@ -58,9 +59,11 @@ export default function CodeLineViewer({
        const highlighted = isEvidenceLine(line, lineNumber)
        return (
         <tr key={lineNumber} className={highlighted ? 'bg-white/[0.06]' : ''}>
-         <td className="w-12 select-none border-r border-white/10 px-3 text-right align-top text-[#A9C1D6]/55 tabular-nums">
-          {lineNumber}
-         </td>
+         {showLineNumbers ? (
+          <td className="w-12 select-none border-r border-white/10 px-3 text-right align-top text-[#A9C1D6]/55 tabular-nums">
+           {lineNumber}
+          </td>
+         ) : null}
          <td className={`whitespace-pre px-4 align-top ${highlighted ? 'text-[#F0F9FF]' : 'text-[#A9C1D6]'}`}>
           {line || ' '}
          </td>

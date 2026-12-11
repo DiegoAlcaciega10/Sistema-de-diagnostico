@@ -103,6 +103,27 @@ export function useDiagnosisStore(user) {
   [run],
  )
 
+ // Elimina un estudiante con sus entregas y diagnósticos (DELETE /api/estudiantes/{id}).
+ const removeStudent = useCallback(
+  (id) =>
+   run(
+    () => groupsApi.removeStudent(id),
+    (previous) => {
+     const students = previous.students.filter((student) => student.id !== id)
+     return {
+      ...previous,
+      groups: previous.groups.map((group) => ({
+       ...group,
+       studentCount: students.filter((student) => student.groupId === group.id).length,
+      })),
+      students,
+      diagnoses: previous.diagnoses.filter((diagnosis) => diagnosis.studentId !== id),
+     }
+    },
+   ),
+  [run],
+ )
+
  // Incorpora los estudiantes devueltos por POST /api/grupos/{id}/entregas (ya guardados en la base).
  const addUploadedDiagnoses = useCallback((apiStudents) => {
   const newStudents = apiStudents.map(toUiStudent)
@@ -162,5 +183,6 @@ export function useDiagnosisStore(user) {
   diagnoses: current.diagnoses,
   diagnosesByStudent,
   addUploadedDiagnoses,
+  removeStudent,
  }
 }

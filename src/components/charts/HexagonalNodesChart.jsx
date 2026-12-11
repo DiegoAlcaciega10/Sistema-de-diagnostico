@@ -1,10 +1,7 @@
 import { useId } from 'react'
+import { LEVEL_COLORS } from '../../theme/palette'
 
-const levelColors = {
- Deficiente: '#be123c',
- 'En desarrollo': '#b45309',
- Satisfactorio: '#2F6B4F',
-}
+const levelColors = LEVEL_COLORS
 
 const hexPoints = (centerX, centerY, radius) =>
  Array.from({ length: 6 }, (_, index) => {
@@ -77,10 +74,10 @@ export default function HexagonalNodesChart({ dimensions = [], title = 'Dimensio
         strokeWidth="2.5"
        />
        <circle cx={position.x} cy={position.y} r="6" fill={fill} />
-       <text x={position.x} y={position.y - 58} textAnchor="middle" fontSize="10" fontWeight="700" fill="#061822">
+       <text x={position.x} y={position.y - 58} textAnchor="middle" fontSize="10" fontWeight="700" fill="#122338">
         {shortLabels[dimension.name] ?? dimension.name.slice(0, 14)}
        </text>
-       <text x={position.x} y={position.y + 62} textAnchor="middle" fontSize="9" fill="#10303f">
+       <text x={position.x} y={position.y + 62} textAnchor="middle" fontSize="9" fill="#4A5562">
         {dimension.level ?? '—'}
        </text>
       </g>

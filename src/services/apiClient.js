@@ -172,6 +172,8 @@ export const promptsApi = {
    method: 'POST',
    body: { instrucciones, nota: nota || null },
   }),
+ // Vuelve a usar el prompt que trae el sistema (la versión del administrador queda en el historial).
+ restoreSystem: (clave) => request(`/api/prompts-ia/${encodeURIComponent(clave)}/sistema`, { method: 'POST' }),
  activate: (clave, versionId) =>
   request(`/api/prompts-ia/${encodeURIComponent(clave)}/versiones/${versionId}/activar`, { method: 'POST' }),
 }

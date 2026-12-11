@@ -54,10 +54,31 @@ DEFINICIONES: dict[str, Definicion] = {
 }
 
 
+NOTA_ACTUALIZACION = "Actualización del sistema"
+NOTA_RESTABLECIDO = "Prompt del sistema restablecido por el administrador"
+
+
 def asegurar_iniciales(conexion: Conexion) -> None:
-    """La primera vez guarda como versión 1 los prompts que traía el código."""
+    """Deja disponibles los prompts del sistema (los del código) según la regla acordada:
+
+    - La primera vez se guardan como versión 1.
+    - Si la versión activa es del sistema (nadie la editó) y el código trae un texto nuevo, ese texto se
+      guarda una sola vez como versión nueva activa, con la nota «Actualización del sistema».
+    - Si el administrador editó el prompt (versión activa con autor), se respeta su versión.
+    """
     for definicion in DEFINICIONES.values():
         repo.crear_inicial(conexion, definicion.clave, definicion.instrucciones_iniciales)
+        activa = repo.activo(conexion, definicion.clave)
+        if activa is None or activa["creado_por"] is not None:
+            continue
+        texto = definicion.instrucciones_iniciales.strip()
+        if activa["instrucciones"].strip() == texto:
+            continue
+        # Solo si ese texto nunca se guardó: así, si el administrador vuelve a una versión anterior
+        # desde el historial, no se le reemplaza en cada reinicio.
+        if repo.buscar_por_texto(conexion, definicion.clave, texto) is None:
+            with conexion.transaction():
+                repo.crear_version(conexion, definicion.clave, texto, NOTA_ACTUALIZACION, None)
 
 
 def _version(fila: Fila) -> dict[str, Any]:
@@ -74,14 +95,17 @@ def _version(fila: Fila) -> dict[str, Any]:
 
 def _detalle(conexion: Conexion, definicion: Definicion) -> dict[str, Any]:
     versiones = [_version(fila) for fila in repo.versiones(conexion, definicion.clave)]
+    activa = next((v for v in versiones if v["activo"]), None)
     return {
         "clave": definicion.clave,
         "nombre": definicion.nombre,
         "descripcion": definicion.descripcion,
         "formato_respuesta": definicion.formato_respuesta,
         "encabezado_datos": definicion.encabezado_datos,
-        "activa": next((v for v in versiones if v["activo"]), None),
+        "activa": activa,
         "versiones": versiones,
+        "texto_sistema": definicion.instrucciones_iniciales.strip(),
+        "usa_texto_sistema": bool(activa) and activa["instrucciones"].strip() == definicion.instrucciones_iniciales.strip(),
     }
 
 
@@ -125,6 +149,24 @@ def activar_version(conexion: Conexion, clave: str, prompt_id: int) -> dict[str,
         raise ErrorServicio(404, "La versión del prompt no existe.")
     with conexion.transaction():
         repo.activar(conexion, clave, prompt_id)
+    return _detalle(conexion, definicion)
+
+
+def usar_texto_sistema(conexion: Conexion, clave: str) -> dict[str, Any]:
+    """Botón «Usar prompt del sistema»: activa el texto que trae el código para esa clave.
+
+    Si ese texto ya existe como versión, se reactiva; si no, se guarda como versión nueva del sistema.
+    La versión anterior del administrador queda en el historial.
+    """
+    definicion = _definicion(clave)
+    asegurar_iniciales(conexion)
+    texto = definicion.instrucciones_iniciales.strip()
+    existente = repo.buscar_por_texto(conexion, clave, texto)
+    with conexion.transaction():
+        if existente is not None:
+            repo.activar(conexion, clave, int(existente["id"]))
+        else:
+            repo.crear_version(conexion, clave, texto, NOTA_RESTABLECIDO, None)
     return _detalle(conexion, definicion)
 
 

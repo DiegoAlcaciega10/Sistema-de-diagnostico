@@ -113,7 +113,7 @@ function Terrain() {
    </mesh>
    <mesh position={[0, 0, -0.05]}>
     <planeGeometry args={[34, 34, 22, 22]} />
-    <meshBasicMaterial color="#061822" transparent opacity={0.55} />
+    <meshBasicMaterial color="#122338" transparent opacity={0.55} />
    </mesh>
   </group>
  )
